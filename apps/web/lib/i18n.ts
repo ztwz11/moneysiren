@@ -29,6 +29,8 @@ export interface Messages {
     subtitle: string;
     menu: string;
     closeMenu: string;
+    showDetails: string;
+    hideDetails: string;
     locale: string;
     timezone: string;
     source: string;
@@ -75,6 +77,7 @@ export interface Messages {
     canonicalCoverage: string;
     remainingDays: string;
     refresh: string;
+    refreshFailed: string;
     provisional: string;
     partial: string;
     noLiveValue: string;
@@ -407,6 +410,8 @@ const baseMessages = {
       subtitle: "Local spend, usage, and health operations.",
       menu: "Open menu",
       closeMenu: "Close menu",
+      showDetails: "Show details",
+      hideDetails: "Hide details",
       locale: "Language",
       timezone: "Timezone",
       source: "Source",
@@ -453,6 +458,7 @@ const baseMessages = {
       canonicalCoverage: "Canonical coverage",
       remainingDays: "Remaining days",
       refresh: "Refresh live data",
+      refreshFailed: "Refresh failed. The values shown are from the last successful check.",
       provisional: "Provisional",
       partial: "Partial",
       noLiveValue: "No live value",
@@ -786,7 +792,10 @@ const baseMessages = {
       available: "Available",
       planned: "Planned",
       research: "Research",
+      none: "None",
       low: "Low",
+      medium: "Medium",
+      high: "High",
       warning: "Warning",
       critical: "Critical",
       ok: "OK",
@@ -820,6 +829,8 @@ const baseMessages = {
       subtitle: "로컬 비용, 사용량, 상태 운영 대시보드",
       menu: "메뉴 열기",
       closeMenu: "메뉴 닫기",
+      showDetails: "상세 펼치기",
+      hideDetails: "상세 접기",
       locale: "언어",
       timezone: "시간대",
       source: "소스",
@@ -866,6 +877,7 @@ const baseMessages = {
       canonicalCoverage: "확정 데이터 범위",
       remainingDays: "남은 일수",
       refresh: "실시간 데이터 새로고침",
+      refreshFailed: "새로고침하지 못했습니다. 지금 보이는 값은 마지막으로 성공한 조회 결과입니다.",
       provisional: "임시",
       partial: "부분",
       noLiveValue: "실시간 값 없음",
@@ -875,12 +887,12 @@ const baseMessages = {
     },
     services: {
       title: "전체 서비스",
-      subtitle: "서비스별 비용, freshness, 연결 상태, 리스크 요약입니다.",
+      subtitle: "서비스별 비용, 최신 여부, 연결 상태, 리스크 요약입니다.",
       serviceTitle: "서비스 상세",
       connection: "연결",
       access: "권한",
-      canonicalFreshness: "확정 데이터 freshness",
-      liveFreshness: "실시간 freshness",
+      canonicalFreshness: "확정 데이터 최신 여부",
+      liveFreshness: "실시간 최신 여부",
       liveGranularity: "실시간 단위",
       confidence: "신뢰도",
       latestCanonicalSync: "최근 확정 sync",
@@ -1199,7 +1211,10 @@ const baseMessages = {
       available: "사용 가능",
       planned: "예정",
       research: "검토",
+      none: "없음",
       low: "낮음",
+      medium: "보통",
+      high: "높음",
       warning: "주의",
       critical: "심각",
       ok: "정상",
@@ -1233,6 +1248,8 @@ const baseMessages = {
       subtitle: "ローカルのコスト、利用量、ヘルス運用ダッシュボード",
       menu: "メニューを開く",
       closeMenu: "メニューを閉じる",
+      showDetails: "詳細を開く",
+      hideDetails: "詳細を閉じる",
       locale: "言語",
       timezone: "タイムゾーン",
       source: "ソース",
@@ -1279,6 +1296,7 @@ const baseMessages = {
       canonicalCoverage: "確定データ範囲",
       remainingDays: "残り日数",
       refresh: "ライブデータを更新",
+      refreshFailed: "更新できませんでした。表示中の値は最後に成功した取得結果です。",
       provisional: "暫定",
       partial: "一部",
       noLiveValue: "ライブ値なし",
@@ -1612,7 +1630,10 @@ const baseMessages = {
       available: "利用可能",
       planned: "予定",
       research: "調査",
+      none: "なし",
       low: "低",
+      medium: "中",
+      high: "高",
       warning: "警告",
       critical: "重大",
       ok: "正常",
@@ -1648,10 +1669,15 @@ const addedLocaleMessageOverrides = {
       subtitle: "本地费用、用量和健康状态运营面板。",
       menu: "打开菜单",
       closeMenu: "关闭菜单",
+      showDetails: "展开详情",
+      hideDetails: "收起详情",
       locale: "语言",
       timezone: "时区",
       source: "来源",
       generated: "生成时间",
+    },
+    dashboard: {
+      refreshFailed: "刷新失败。当前显示的是上次成功获取的数据。",
     },
     nav: {
       dashboard: "仪表盘",
@@ -1684,10 +1710,15 @@ const addedLocaleMessageOverrides = {
       subtitle: "Panel local de gasto, uso y estado.",
       menu: "Abrir menú",
       closeMenu: "Cerrar menú",
+      showDetails: "Mostrar detalles",
+      hideDetails: "Ocultar detalles",
       locale: "Idioma",
       timezone: "Zona horaria",
       source: "Fuente",
       generated: "Generado",
+    },
+    dashboard: {
+      refreshFailed: "No se pudo actualizar. Los valores mostrados son de la última consulta correcta.",
     },
     nav: {
       dashboard: "Panel",
@@ -1720,10 +1751,15 @@ const addedLocaleMessageOverrides = {
       subtitle: "Tableau local des coûts, usages et états.",
       menu: "Ouvrir le menu",
       closeMenu: "Fermer le menu",
+      showDetails: "Afficher les détails",
+      hideDetails: "Masquer les détails",
       locale: "Langue",
       timezone: "Fuseau horaire",
       source: "Source",
       generated: "Généré",
+    },
+    dashboard: {
+      refreshFailed: "Échec de l’actualisation. Les valeurs affichées datent de la dernière lecture réussie.",
     },
     nav: {
       dashboard: "Tableau",
@@ -1756,10 +1792,15 @@ const addedLocaleMessageOverrides = {
       subtitle: "Lokales Dashboard für Kosten, Nutzung und Zustand.",
       menu: "Menü öffnen",
       closeMenu: "Menü schließen",
+      showDetails: "Details anzeigen",
+      hideDetails: "Details ausblenden",
       locale: "Sprache",
       timezone: "Zeitzone",
       source: "Quelle",
       generated: "Erstellt",
+    },
+    dashboard: {
+      refreshFailed: "Aktualisierung fehlgeschlagen. Die angezeigten Werte stammen von der letzten erfolgreichen Abfrage.",
     },
     nav: {
       dashboard: "Dashboard",

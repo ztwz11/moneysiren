@@ -35,6 +35,8 @@ const STORE_WITH_SENSITIVE_VALUES: ViewModelStore = {
     {
       providerKey: "openai",
       collectedAt: NOW.toISOString(),
+      periodStart: "2026-06-01",
+      periodEnd: "2026-07-01",
       amountMinor: 1200,
       currency: "USD",
       status: "estimated",
@@ -52,6 +54,8 @@ const STORE_WITH_SENSITIVE_VALUES: ViewModelStore = {
     {
       providerKey: "openai",
       collectedAt: NOW.toISOString(),
+      periodStart: "2026-06-01",
+      periodEnd: "2026-07-01",
       estimatedAmountMinor: 3456,
       currency: "USD",
       confidence: "medium",
@@ -70,6 +74,33 @@ const STORE_WITH_SENSITIVE_VALUES: ViewModelStore = {
 };
 
 describe("shared view model", () => {
+  it("limits cost totals to this month and today's value to today's bucket", () => {
+    const [estimate] = STORE_WITH_SENSITIVE_VALUES.costEstimates;
+    const [billing] = STORE_WITH_SENSITIVE_VALUES.billingSnapshots;
+    const store: ViewModelStore = {
+      ...STORE_WITH_SENSITIVE_VALUES,
+      billingSnapshots: [
+        { ...billing!, periodStart: "2026-05-01", periodEnd: "2026-06-01", amountMinor: 9000 },
+        { ...billing!, periodStart: "2026-06-08", periodEnd: "2026-06-09", amountMinor: 700 },
+      ],
+      costEstimates: [
+        { ...estimate!, periodStart: "2026-05-01", periodEnd: "2026-06-01", estimatedAmountMinor: 9000 },
+        { ...estimate!, periodStart: "2026-06-08", periodEnd: "2026-06-09", estimatedAmountMinor: 700 },
+        { ...estimate!, periodStart: "2026-06-09", periodEnd: "2026-06-10", estimatedAmountMinor: 50 },
+      ],
+    };
+    const generatedAt = NOW.toISOString();
+    const overview = buildOperationsOverview(store, { generatedAt, timezone: "UTC" });
+
+    expect(overview.summary).toMatchObject({ totalEstimatedAmountMinor: 750, totalBillingAmountMinor: 700 });
+    expect(overview.providers[0]).toMatchObject({ estimatedAmountMinor: 750, billingAmountMinor: 700 });
+    expect(buildTodayLiveView(store, { generatedAt, now: NOW, timezone: "UTC" }).summary.todayLiveAmountMinor).toBe(50);
+    expect(
+      buildTodayLiveView(STORE_WITH_SENSITIVE_VALUES, { generatedAt, now: NOW, timezone: "UTC" }).summary
+        .todayLiveAmountMinor,
+    ).toBeNull();
+  });
+
   it("returns local-safe operation responses without secrets or raw payloads", async () => {
     const overview = await readOperationsOverview({
       now: () => NOW,

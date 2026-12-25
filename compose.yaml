@@ -5,7 +5,8 @@ services:
       dockerfile: Dockerfile
     image: moneysiren:0.1.0-local
     ports:
-      - "3000:3000"
+      # Loopback only: the dashboard has no login, so it must not be reachable from the network.
+      - "127.0.0.1:3000:3000"
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"

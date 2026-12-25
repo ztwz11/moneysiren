@@ -7,6 +7,7 @@ import {
   type NotificationThresholdRule,
   type NotificationWidgetKey,
 } from "./notification-preferences.js";
+import { isCurrentMonthPeriod, isTodayPeriod, systemTimezone, type BillingPeriodClock } from "./billing-period.js";
 
 export interface LocalSafeEnvelope {
   generatedAt: string;
@@ -34,6 +35,8 @@ export interface ViewModelUsageSnapshotRecord {
 export interface ViewModelBillingSnapshotRecord {
   providerKey: string;
   collectedAt: string;
+  periodStart: string;
+  periodEnd: string;
   amountMinor: number;
   currency: string;
   status: string;
@@ -51,6 +54,8 @@ export interface ViewModelServiceHealthSnapshotRecord {
 export interface ViewModelCostEstimateRecord {
   providerKey: string;
   collectedAt: string;
+  periodStart: string;
+  periodEnd: string;
   estimatedAmountMinor: number;
   currency: string;
   confidence: "low" | "medium" | "high";
@@ -272,8 +277,12 @@ export function buildOperationsOverview(
   store: ViewModelStore,
   options: {
     generatedAt: string;
+    timezone?: string;
   },
 ): OperationsOverview {
+  const clock = { now: new Date(options.generatedAt), timezone: options.timezone ?? systemTimezone() };
+  const monthBillingSnapshots = store.billingSnapshots.filter((snapshot) => isCurrentMonthPeriod(snapshot, clock));
+  const monthCostEstimates = store.costEstimates.filter((estimate) => isCurrentMonthPeriod(estimate, clock));
   const providerNames = new Map(
     store.providers.map((provider) => [provider.key, safeText(provider.displayName)]),
   );
@@ -289,8 +298,16 @@ export function buildOperationsOverview(
     return {
       providerKey,
       displayName: safeText(provider.displayName),
-      estimatedAmountMinor: sum(costEstimates.map((estimate) => estimate.estimatedAmountMinor)),
-      billingAmountMinor: sum(billingSnapshots.map((snapshot) => snapshot.amountMinor)),
+      estimatedAmountMinor: sum(
+        monthCostEstimates
+          .filter((estimate) => estimate.providerKey === provider.key)
+          .map((estimate) => estimate.estimatedAmountMinor),
+      ),
+      billingAmountMinor: sum(
+        monthBillingSnapshots
+          .filter((snapshot) => snapshot.providerKey === provider.key)
+          .map((snapshot) => snapshot.amountMinor),
+      ),
       currency: summarizeCurrency([
         ...costEstimates.map((estimate) => estimate.currency),
         ...billingSnapshots.map((snapshot) => snapshot.currency),
@@ -339,8 +356,8 @@ export function buildOperationsOverview(
     summary: {
       providerCount: store.providers.length,
       connectedProviderCount: providers.filter((provider) => provider.latestCollectedAt !== null).length,
-      totalEstimatedAmountMinor: sum(store.costEstimates.map((estimate) => estimate.estimatedAmountMinor)),
-      totalBillingAmountMinor: sum(store.billingSnapshots.map((snapshot) => snapshot.amountMinor)),
+      totalEstimatedAmountMinor: sum(monthCostEstimates.map((estimate) => estimate.estimatedAmountMinor)),
+      totalBillingAmountMinor: sum(monthBillingSnapshots.map((snapshot) => snapshot.amountMinor)),
       currency: summaryCurrency,
       usageSnapshotCount: store.usageSnapshots.length,
       costEstimateCount: store.costEstimates.length,
@@ -377,7 +394,7 @@ export function buildTodayLiveView(
 ): TodayLiveView {
   const dateKey = dateKeyInTimezone(options.now, options.timezone);
   const providers = options.liveProviders === undefined
-    ? todayProvidersFromStore(store, dateKey)
+    ? todayProvidersFromStore(store, dateKey, { now: options.now, timezone: options.timezone })
     : options.liveProviders.map((provider) => ({
         ...provider,
         providerKey: safeText(provider.providerKey),
@@ -1196,7 +1213,11 @@ async function resolveStore(options: ReadOperationsOverviewOptions): Promise<Vie
   return options.readStore === undefined ? EMPTY_STORE : options.readStore();
 }
 
-function todayProvidersFromStore(store: ViewModelStore, dateKey: string): TodayLiveProviderView[] {
+function todayProvidersFromStore(
+  store: ViewModelStore,
+  dateKey: string,
+  clock: BillingPeriodClock,
+): TodayLiveProviderView[] {
   const providerNames = new Map(store.providers.map((provider) => [provider.key, safeText(provider.displayName)]));
   const estimatesByProvider = new Map<string, ViewModelCostEstimateRecord[]>();
 
@@ -1213,8 +1234,10 @@ function todayProvidersFromStore(store: ViewModelStore, dateKey: string): TodayL
 
   return [...estimatesByProvider.entries()]
     .map(([providerKey, estimates]) => {
+      const todayEstimates = estimates.filter((estimate) => isTodayPeriod(estimate, clock));
       const currency = singleCurrency(estimates.map((estimate) => estimate.currency)) ?? DEFAULT_CURRENCY;
-      const canInclude = estimates.length > 0 && estimates.every((estimate) => estimate.currency === currency);
+      const canInclude = todayEstimates.length > 0 &&
+        todayEstimates.every((estimate) => estimate.currency === currency);
 
       return {
         providerKey: safeText(providerKey),
@@ -1222,7 +1245,7 @@ function todayProvidersFromStore(store: ViewModelStore, dateKey: string): TodayL
         checkedAt: latestIso(estimates.map((estimate) => estimate.collectedAt)),
         freshness: "stale" as const,
         confidence: highestConfidence(estimates.map((estimate) => estimate.confidence)),
-        todayLiveAmountMinor: canInclude ? sum(estimates.map((estimate) => estimate.estimatedAmountMinor)) : null,
+        todayLiveAmountMinor: canInclude ? sum(todayEstimates.map((estimate) => estimate.estimatedAmountMinor)) : null,
         currency,
         included: canInclude,
         metrics: [],

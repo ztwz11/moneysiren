@@ -9,6 +9,9 @@ import { resolveSqliteBin, SQLITE_BIN_ENV_KEY } from "./sqlite-bin.js";
 const EMPTY_METADATA_JSON = "{}";
 const requireNodeModule = createRequire(import.meta.url);
 
+// Snapshots are append-only, so a full read keeps growing; this holds roughly a million rows.
+const SQLITE_MAX_OUTPUT_BYTES = 256 * 1024 * 1024;
+
 export interface LocalProviderRecord {
   id: string;
   key: string;
@@ -597,6 +600,11 @@ function readServiceHealthSnapshots(dbPath: string): LocalServiceHealthSnapshotR
       service_health_snapshots.metadata_json AS metadataJson
     FROM service_health_snapshots
     JOIN providers ON providers.id = service_health_snapshots.provider_id
+    WHERE service_health_snapshots.collected_at = (
+      SELECT MAX(latest.collected_at)
+      FROM service_health_snapshots AS latest
+      WHERE latest.provider_id = service_health_snapshots.provider_id
+    )
     ORDER BY service_health_snapshots.collected_at, service_health_snapshots.id;
     `,
   ).map((row) => ({
@@ -1071,14 +1079,14 @@ function executeSqliteWithCli(dbPath: string, sql: string): void {
   execFileSync(resolveSqliteBin(), [dbPath], {
     input: sqliteInput(sql),
     encoding: "utf8",
-    maxBuffer: 1024 * 1024,
+    maxBuffer: SQLITE_MAX_OUTPUT_BYTES,
   });
 }
 
 function querySqliteRowsWithCli<T>(dbPath: string, sql: string): T[] {
   const output = execFileSync(resolveSqliteBin(), ["-json", dbPath, sql], {
     encoding: "utf8",
-    maxBuffer: 1024 * 1024,
+    maxBuffer: SQLITE_MAX_OUTPUT_BYTES,
   }).trim();
 
   return parseSqliteJsonRows<T>(output);

@@ -1,13 +1,14 @@
 "use client";
 
 import { ChevronUp, ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Locale, Messages } from "../lib/i18n";
 import type { OperationsProvider } from "../lib/operations-data";
 import { ConnectionDiagnosticsToggle } from "./ConnectionDiagnosticsToggle";
 import { CredentialControls } from "./CredentialControls";
 import { ProviderIcon } from "./ProviderIcon";
 import { ServiceRemediationPanel } from "./ServiceRemediation";
+import { useStoredFlag } from "./useStoredFlag";
 
 export function ConnectionCard({
   locale,
@@ -18,7 +19,19 @@ export function ConnectionCard({
   messages: Messages;
   provider: OperationsProvider;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [storedExpanded, setStoredExpanded] = useStoredFlag(`connection.${provider.providerKey}.expanded`, true);
+  const [linkedTo, setLinkedTo] = useState(false);
+  const expanded = storedExpanded || linkedTo;
+
+  useEffect(() => {
+    // A link to this card must show its content even if it was collapsed earlier.
+    const openWhenLinked = () => setLinkedTo(window.location.hash === `#${provider.providerKey}`);
+
+    openWhenLinked();
+    window.addEventListener("hashchange", openWhenLinked);
+
+    return () => window.removeEventListener("hashchange", openWhenLinked);
+  }, [provider.providerKey]);
 
   return (
     <article className={expanded ? "connection-card" : "connection-card connection-card-collapsed"} id={provider.providerKey}>
@@ -42,9 +55,13 @@ export function ConnectionCard({
           <button
             aria-controls={`${provider.providerKey}-connection-body`}
             aria-expanded={expanded}
-            aria-label={expanded ? messages.app.closeMenu : messages.app.menu}
+            aria-label={`${provider.displayName}: ${expanded ? messages.app.hideDetails : messages.app.showDetails}`}
             className="connection-collapse-button"
-            onClick={() => setExpanded((current) => !current)}
+            onClick={() => {
+              setLinkedTo(false);
+              setStoredExpanded(!expanded);
+            }}
+            title={expanded ? messages.app.hideDetails : messages.app.showDetails}
             type="button"
           >
             <ChevronUp aria-hidden="true" className="collapse-icon" size={16} />

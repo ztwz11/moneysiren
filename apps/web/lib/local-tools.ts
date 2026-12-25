@@ -1675,6 +1675,7 @@ async function readJsonlDailyUsageBuckets(options: {
     ? "partial"
     : "complete";
   const accumulators = new Map<string, LocalAiDailyAccumulator>();
+  const countedMessageIds = new Set<string>();
 
   for (const [fileIndex, file] of files.entries()) {
     let content = "";
@@ -1685,15 +1686,8 @@ async function readJsonlDailyUsageBuckets(options: {
       continue;
     }
 
-    for (const [lineIndex, line] of content.split(/\r?\n/).entries()) {
-      const trimmed = line.trim();
-
-      if (trimmed.length === 0) {
-        continue;
-      }
-
+    for (const [lineIndex, { value, repeatsUsage }] of readUsageLogLines(content, countedMessageIds).entries()) {
       try {
-        const value = JSON.parse(trimmed) as unknown;
         const occurredAt = readTimestamp(value);
         const metrics = readDailyUsageMetrics(value, options.providerKind);
 
@@ -1709,10 +1703,16 @@ async function readJsonlDailyUsageBuckets(options: {
         const usageDate = dateKeyInTimeZone(occurredAt, options.timezone);
         const accumulator = accumulators.get(usageDate) ?? createLocalAiDailyAccumulator();
         const occurredAtIso = occurredAt.toISOString();
+        accumulator.toolCallCount += countToolCalls(value);
+
+        if (repeatsUsage) {
+          accumulators.set(usageDate, accumulator);
+          continue;
+        }
+
         accumulator.activityCount += 1;
         accumulator.sessionIds.add(file.path);
         accumulator.turnIds.add(readSafeTurnKey(value) ?? `${fileIndex}:${lineIndex}`);
-        accumulator.toolCallCount += countToolCalls(value);
         accumulator.inputTokens = addNullable(accumulator.inputTokens, metrics.inputTokens);
         accumulator.outputTokens = addNullable(accumulator.outputTokens, metrics.outputTokens);
         accumulator.cacheTokens = addNullable(accumulator.cacheTokens, metrics.cacheTokens);
@@ -1779,8 +1779,19 @@ async function detectCodexSessionSurface(path: string): Promise<"app" | "cli" | 
   return "unknown";
 }
 
-async function readJsonlUsageFile(path: string, accumulator: UsageAccumulator): Promise<void> {
-  const content = await readBoundedText(path, MAX_LOCAL_STATUS_FILE_BYTES, "end");
+interface UsageLogLine {
+  value: unknown;
+  /** The line belongs to a message whose usage is counted on another line; only its tool calls are new. */
+  repeatsUsage: boolean;
+}
+
+/**
+ * Claude logs one line per content block, and every line repeats the usage of the whole message.
+ * Resumed sessions also copy earlier messages into a new file. Each message id is counted once,
+ * from the line that reports the most tokens. Logs without message ids are returned unchanged.
+ */
+function readUsageLogLines(content: string, countedMessageIds: Set<string>): UsageLogLine[] {
+  const values: unknown[] = [];
 
   for (const line of content.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -1790,8 +1801,63 @@ async function readJsonlUsageFile(path: string, accumulator: UsageAccumulator): 
     }
 
     try {
-      const value = JSON.parse(trimmed) as unknown;
+      values.push(JSON.parse(trimmed) as unknown);
+    } catch {
+      // Some local session files include non-JSON control lines; skip them without exposing content.
+    }
+  }
+
+  const countedLines = new Map<string, { index: number; tokens: number }>();
+
+  for (const [index, value] of values.entries()) {
+    const message = readMessageUsage(value);
+
+    if (message !== null && message.tokens >= (countedLines.get(message.id)?.tokens ?? 0)) {
+      countedLines.set(message.id, { index, tokens: message.tokens });
+    }
+  }
+
+  const lines = values.flatMap((value, index): UsageLogLine[] => {
+    const message = readMessageUsage(value);
+
+    if (message === null) {
+      return [{ value, repeatsUsage: false }];
+    }
+
+    return countedMessageIds.has(message.id)
+      ? []
+      : [{ value, repeatsUsage: countedLines.get(message.id)?.index !== index }];
+  });
+
+  for (const id of countedLines.keys()) {
+    countedMessageIds.add(id);
+  }
+
+  return lines;
+}
+
+function readMessageUsage(value: unknown): { id: string; tokens: number } | null {
+  const message = asRecord(asRecord(value)?.message);
+  const usage = asRecord(message?.usage);
+  const id = stringValue(message?.id)?.trim() ?? "";
+
+  return usage === null || id.length === 0
+    ? null
+    : { id, tokens: tokenTotalFromUsage(usage) ?? 0 };
+}
+
+async function readJsonlUsageFile(path: string, accumulator: UsageAccumulator): Promise<void> {
+  const content = await readBoundedText(path, MAX_LOCAL_STATUS_FILE_BYTES, "end");
+
+  for (const { value, repeatsUsage } of readUsageLogLines(content, accumulator.countedMessageIds)) {
+    try {
       accumulator.parsedUsageRecordCount += 1;
+
+      if (repeatsUsage) {
+        accumulator.toolCallCount += countToolCalls(value);
+        continue;
+      }
+
       accumulateRollingUsageFromValue(value, accumulator);
       accumulateLimitMetadataFromValue(value, accumulator);
       accumulateUsageFromValue(value, accumulator);
@@ -2933,6 +2999,7 @@ async function listJsonlFilesRecursive(root: string, periodStart: Date): Promise
 
 interface UsageAccumulator {
   sessionIds: Set<string>;
+  countedMessageIds: Set<string>;
   turnIds: Set<string>;
   models: Map<string, number>;
   fiveHourWindowStart: Date;
@@ -3007,6 +3074,7 @@ function createUsageAccumulator(
 
   return {
     sessionIds: new Set(),
+    countedMessageIds: new Set(),
     turnIds: new Set(),
     models: new Map(),
     fiveHourWindowStart: new Date(now.getTime() - 5 * 60 * 60 * 1000),

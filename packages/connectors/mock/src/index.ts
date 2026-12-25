@@ -77,6 +77,7 @@ export function createMockProviderConnector(): MockProviderConnector {
     access: "read-only",
     async collect(context) {
       const collectedAt = context.now().toISOString();
+      const period = currentMonth(context.now());
 
       return {
         collectedAt,
@@ -96,8 +97,7 @@ export function createMockProviderConnector(): MockProviderConnector {
             {
               provider: "mock",
               collectedAt,
-              periodStart: "2026-06-01",
-              periodEnd: "2026-06-30",
+              ...period,
               amountMinor: 1234,
               currency: "USD",
               status: "estimated",
@@ -116,8 +116,7 @@ export function createMockProviderConnector(): MockProviderConnector {
             {
               provider: "mock",
               collectedAt,
-              periodStart: "2026-06-01",
-              periodEnd: "2026-06-30",
+              ...period,
               estimatedAmountMinor: 1500,
               currency: "USD",
               confidence: "high",
@@ -127,5 +126,15 @@ export function createMockProviderConnector(): MockProviderConnector {
         alerts: [],
       };
     },
+  };
+}
+
+function currentMonth(now: Date): { periodStart: string; periodEnd: string } {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+
+  return {
+    periodStart: new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10),
+    periodEnd: new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10),
   };
 }

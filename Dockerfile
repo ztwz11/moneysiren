@@ -14,13 +14,21 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/app/package.json apps/app/package.json
+COPY apps/app/scripts apps/app/scripts
 COPY apps/cli/package.json apps/cli/package.json
+COPY apps/cli/scripts apps/cli/scripts
+COPY apps/tray/package.json apps/tray/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/config/package.json packages/config/package.json
 COPY packages/core/package.json packages/core/package.json
+COPY packages/credentials/package.json packages/credentials/package.json
 COPY packages/db/package.json packages/db/package.json
+COPY packages/local-api/package.json packages/local-api/package.json
 COPY packages/report/package.json packages/report/package.json
+COPY packages/runtime/package.json packages/runtime/package.json
 COPY packages/security/package.json packages/security/package.json
+COPY packages/view-model/package.json packages/view-model/package.json
 COPY packages/connectors/aws/package.json packages/connectors/aws/package.json
 COPY packages/connectors/cloudflare/package.json packages/connectors/cloudflare/package.json
 COPY packages/connectors/mock/package.json packages/connectors/mock/package.json

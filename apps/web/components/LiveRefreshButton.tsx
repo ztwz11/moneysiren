@@ -5,7 +5,16 @@ import { refreshLocalLive } from "../lib/local-client";
 
 const MIN_REFRESH_VISIBLE_MS = 450;
 
-export function LiveRefreshButton({ className = "ghost-button", label }: { className?: string; label: string }) {
+export function LiveRefreshButton({
+  className = "ghost-button",
+  errorLabel,
+  label,
+}: {
+  className?: string;
+  errorLabel: string;
+  label: string;
+}) {
+  const [failed, setFailed] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [progress, setProgress] = useState(8);
 
@@ -36,6 +45,7 @@ export function LiveRefreshButton({ className = "ghost-button", label }: { class
 
           const startedAt = Date.now();
           let shouldReload = false;
+          setFailed(false);
           setIsPending(true);
 
           try {
@@ -47,6 +57,8 @@ export function LiveRefreshButton({ className = "ghost-button", label }: { class
             }
 
             shouldReload = true;
+          } catch {
+            setFailed(true);
           } finally {
             if (shouldReload) {
               window.location.reload();
@@ -61,6 +73,7 @@ export function LiveRefreshButton({ className = "ghost-button", label }: { class
       >
         {label}
       </button>
+      {failed ? <p className="refresh-error" role="alert">{errorLabel}</p> : null}
       {isPending ? (
         <div className="app-loading-overlay" aria-live="polite" aria-busy="true" role="status">
           <div className="app-loading-card">

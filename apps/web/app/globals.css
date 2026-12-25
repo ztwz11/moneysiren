@@ -401,6 +401,11 @@ select {
   margin: 0;
 }
 
+.page-title .provider-mark {
+  margin-right: 8px;
+  vertical-align: -5px;
+}
+
 .page-subtitle {
   color: var(--muted);
   font-size: 12px;
@@ -419,11 +424,24 @@ select {
 .header-control-row {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
 }
 
+.panel-header:has(.refresh-error) .panel-title {
+  flex: 0 0 auto;
+}
+
+.refresh-error {
+  color: var(--red);
+  flex-basis: 100%;
+  font-size: 12px;
+  margin: 0;
+}
+
 .header-control {
+  white-space: nowrap;
   min-height: 28px;
   padding: 0 10px;
 }
@@ -533,12 +551,18 @@ select {
   grid-column: 1 / -1;
 }
 
-.dashboard-widget-overview_trend.dashboard-widget-normal {
-  grid-column: span 8;
+.dashboard-widget-overview_meta.dashboard-widget-normal {
+  grid-column: 1 / -1;
 }
 
-.dashboard-widget-overview_grouping.dashboard-widget-normal {
-  grid-column: span 4;
+@media (min-width: 1181px) {
+  .dashboard-widget-overview_trend.dashboard-widget-normal {
+    grid-column: span 8;
+  }
+
+  .dashboard-widget-overview_grouping.dashboard-widget-normal {
+    grid-column: span 4;
+  }
 }
 
 .dashboard-widget-overview_grouping {
@@ -844,6 +868,11 @@ select {
   width: 20px;
 }
 
+.provider-mark {
+  height: 26px;
+  width: 26px;
+}
+
 .provider-swatch svg,
 .provider-mark svg,
 .provider-swatch img,
@@ -931,14 +960,14 @@ select {
 .provider-swatch-vercel,
 .provider-mark-vercel,
 .provider-swatch-railway,
-.provider-mark-railway {
+.provider-mark-railway,
+.provider-swatch-gemini,
+.provider-mark-gemini {
   background: #1f2933;
   border-color: #151c24;
   color: #ffffff;
 }
 
-.provider-swatch-gemini,
-.provider-mark-gemini,
 .provider-swatch-netlify,
 .provider-mark-netlify,
 .provider-swatch-neon,
@@ -1548,29 +1577,6 @@ select {
   display: flex;
   gap: 9px;
   min-width: 0;
-}
-
-.provider-mark {
-  height: 26px;
-  width: 26px;
-}
-
-.provider-mark-openai {
-  background: #1f2933;
-  border-color: #151c24;
-  color: #ffffff;
-}
-
-.provider-mark-supabase {
-  background: #e7f7ed;
-  border-color: #c7e9d4;
-  color: #3fcf8e;
-}
-
-.provider-mark-cloudflare {
-  background: #263343;
-  border-color: #1b2634;
-  color: #ffffff;
 }
 
 .connection-collapse-button {

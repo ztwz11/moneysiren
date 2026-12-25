@@ -218,6 +218,38 @@ describe("local SQLite store", () => {
     expect((await readLocalStore({ dbPath })).alerts).toEqual([]);
   });
 
+  it("reads a year of growing snapshots and only the latest health check", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "moneysiren-db-"));
+    const dbPath = join(rootDir, ".moneysiren", "moneysiren.sqlite");
+    const collect = (collectedAt: string, status: "ok" | "down", usageRows: number) => saveLocalProviderCollection({
+      dbPath,
+      provider: { key: "supabase", displayName: "Supabase", connectorVersion: "0.1.0" },
+      collectedAt,
+      status: "ok",
+      alerts: [],
+      snapshots: {
+        usage: Array.from({ length: usageRows }, (_, index) => ({
+          provider: "supabase",
+          collectedAt,
+          service: `fake-service-${index}`,
+          metric: "requests",
+          unit: "count",
+          value: index,
+        })),
+        billing: [],
+        costEstimates: [],
+        serviceHealth: [{ provider: "supabase", collectedAt, service: "api", status }],
+      },
+    });
+    await collect("2026-01-02T09:00:00.000Z", "down", 5_500);
+    await collect(FIXED_NOW, "ok", 5_500);
+
+    const store = await readLocalStore({ dbPath });
+
+    expect(store.usageSnapshots).toHaveLength(11_000);
+    expect(store.serviceHealthSnapshots.map((row) => row.status)).toEqual(["ok"]);
+  });
+
   it("persists sanitized emergency action audit runs only", async () => {
     const rootDir = await mkdtemp(join(tmpdir(), "moneysiren-db-"));
     const dbPath = join(rootDir, ".moneysiren", "moneysiren.sqlite");

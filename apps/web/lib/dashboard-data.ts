@@ -6,6 +6,8 @@ import {
   type LocalServiceHealthSnapshotRecord,
   type LocalStore,
 } from "../../../packages/db/src/index";
+import { isCurrentMonthPeriod, isTodayPeriod, systemTimezone } from "../../../packages/view-model/src/billing-period";
+import { resolveDashboardTimezone } from "./dashboard-timezone";
 
 const DEFAULT_DASHBOARD_DB_PATH = ".moneysiren/moneysiren.sqlite";
 const DEFAULT_CURRENCY = "USD";
@@ -49,6 +51,8 @@ export interface DashboardProviderRow {
   displayName: string;
   estimatedAmountMinor: number;
   billingAmountMinor: number;
+  /** The part of billingAmountMinor that comes from today's daily bucket. */
+  billedTodayAmountMinor: number;
   currency: string;
   usageSnapshotCount: number;
   billingSnapshotCount: number;
@@ -118,6 +122,7 @@ export interface DashboardAlertItem {
 
 export interface BuildDashboardSnapshotOptions {
   generatedAt: string;
+  timezone?: string;
 }
 
 export interface ReadDashboardSnapshotOptions {
@@ -142,13 +147,17 @@ export async function readDashboardSnapshot(options: ReadDashboardSnapshotOption
 
   const store = await (options.readStore ?? readLocalStore)({ dbPath });
 
-  return buildDashboardSnapshot(store, { generatedAt });
+  return buildDashboardSnapshot(store, {
+    generatedAt,
+    timezone: resolveDashboardTimezone(options.env),
+  });
 }
 
 export function buildDashboardSnapshot(
   store: LocalStore,
   options: BuildDashboardSnapshotOptions,
 ): DashboardSnapshot {
+  const clock = { now: new Date(options.generatedAt), timezone: options.timezone ?? systemTimezone() };
   const providerDisplayNames = new Map(store.providers.map((provider) => [provider.key, safeText(provider.displayName)]));
   const providerRows = store.providers.map((provider): DashboardProviderRow => {
     const usageSnapshots = store.usageSnapshots.filter((snapshot) => snapshot.providerKey === provider.key);
@@ -157,6 +166,8 @@ export function buildDashboardSnapshot(
       (snapshot) => snapshot.providerKey === provider.key,
     );
     const costEstimates = store.costEstimates.filter((snapshot) => snapshot.providerKey === provider.key);
+    const monthBillingSnapshots = billingSnapshots.filter((snapshot) => isCurrentMonthPeriod(snapshot, clock));
+    const monthCostEstimates = costEstimates.filter((snapshot) => isCurrentMonthPeriod(snapshot, clock));
     const alerts = store.alerts.filter((alert) => alert.providerKey === provider.key);
     const healthStatus = summarizeHealth(serviceHealthSnapshots.map((snapshot) => snapshot.status));
     const latestCollectedAt = latestIso([
@@ -169,8 +180,13 @@ export function buildDashboardSnapshot(
     return {
       providerKey: safeText(provider.key),
       displayName: safeText(provider.displayName),
-      estimatedAmountMinor: sum(costEstimates.map((snapshot) => snapshot.estimatedAmountMinor)),
-      billingAmountMinor: sum(billingSnapshots.map((snapshot) => snapshot.amountMinor)),
+      estimatedAmountMinor: sum(monthCostEstimates.map((snapshot) => snapshot.estimatedAmountMinor)),
+      billingAmountMinor: sum(monthBillingSnapshots.map((snapshot) => snapshot.amountMinor)),
+      billedTodayAmountMinor: sum(
+        monthBillingSnapshots
+          .filter((snapshot) => isTodayPeriod(snapshot, clock))
+          .map((snapshot) => snapshot.amountMinor),
+      ),
       currency: summarizeCurrency([
         ...costEstimates.map((snapshot) => snapshot.currency),
         ...billingSnapshots.map((snapshot) => snapshot.currency),
@@ -199,8 +215,8 @@ export function buildDashboardSnapshot(
     },
     summary: {
       providerCount: store.providers.length,
-      totalEstimatedAmountMinor: sum(store.costEstimates.map((snapshot) => snapshot.estimatedAmountMinor)),
-      totalBillingAmountMinor: sum(store.billingSnapshots.map((snapshot) => snapshot.amountMinor)),
+      totalEstimatedAmountMinor: sum(providerRows.map((provider) => provider.estimatedAmountMinor)),
+      totalBillingAmountMinor: sum(providerRows.map((provider) => provider.billingAmountMinor)),
       currency: summarizeCurrency([
         ...store.costEstimates.map((snapshot) => snapshot.currency),
         ...store.billingSnapshots.map((snapshot) => snapshot.currency),

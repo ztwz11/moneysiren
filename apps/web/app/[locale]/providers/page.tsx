@@ -3,7 +3,13 @@ import {
   ProviderCatalogView,
 } from "../../../components/OperationsViews";
 import { getMessages, isLocale, type Locale } from "../../../lib/i18n";
-import { providerCatalog, type ProviderCatalogStatus, type ProviderCategory } from "../../../lib/provider-catalog";
+import {
+  matchesProviderSearch,
+  PROVIDER_CATEGORIES,
+  providerCatalog,
+  type ProviderCatalogStatus,
+  type ProviderCategory,
+} from "../../../lib/provider-catalog";
 
 interface PageProps {
   params: Promise<{
@@ -19,7 +25,7 @@ export default async function ProvidersPage({ params, searchParams }: PageProps)
   const messages = getMessages(locale);
   const filters = parseFilters((await searchParams) ?? {});
   const filteredProviders = providerCatalog.filter((provider) => {
-    const queryMatch = filters.q.length === 0 || provider.name.toLowerCase().includes(filters.q.toLowerCase());
+    const queryMatch = matchesProviderSearch(provider, filters.q);
     const categoryMatch = filters.category === "" || provider.category === filters.category;
     const statusMatch = filters.status === "" || provider.status === filters.status;
 
@@ -39,11 +45,9 @@ export default async function ProvidersPage({ params, searchParams }: PageProps)
             <span className="metric-label">{messages.catalog.category}</span>
             <select className="catalog-filter-control" name="category" defaultValue={filters.category}>
               <option value="">{messages.catalog.all}</option>
-              <option value="Cloud">Cloud</option>
-              <option value="AI">AI</option>
-              <option value="Database">Database</option>
-              <option value="Hosting">Hosting</option>
-              <option value="Observability">Observability</option>
+              {PROVIDER_CATEGORIES.map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
             </select>
           </label>
           <label className="catalog-filter-field">
@@ -92,11 +96,7 @@ function firstValue(value: string | string[] | undefined): string {
 }
 
 function parseCategory(value: string): ProviderCategory | "" {
-  if (value === "Cloud" || value === "AI" || value === "Database" || value === "Hosting" || value === "Observability") {
-    return value;
-  }
-
-  return "";
+  return PROVIDER_CATEGORIES.find((category) => category === value) ?? "";
 }
 
 function parseStatus(value: string): ProviderCatalogStatus | "" {

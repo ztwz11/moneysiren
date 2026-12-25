@@ -683,9 +683,9 @@ export function ProviderCatalogView({
             <div>
               <h2 className="panel-title">{provider.name}</h2>
               <p className="metric-meta">
-                {provider.creativeKind === undefined
+                {provider.serviceKind === undefined
                   ? provider.category
-                  : `${provider.category} · ${messages.catalog.creativeKinds[provider.creativeKind]}`}
+                  : `${provider.category} · ${messages.catalog.serviceKinds[provider.serviceKind]}`}
               </p>
             </div>
           </div>

@@ -176,6 +176,10 @@ const apiKeyProviders = new Set<ProviderKey>([
   "oracle",
   "anthropic",
   "gemini",
+  "openrouter",
+  "deepseek",
+  "xai",
+  "cursor",
   "neon",
   "mongodb-atlas",
   "datadog",
@@ -187,6 +191,14 @@ const apiKeyProviders = new Set<ProviderKey>([
   "luma",
   "kling",
   "fal",
+  "higgsfield",
+  "heygen",
+  "pixverse",
+  "vidu",
+  "hedra",
+  "stability",
+  "bfl",
+  "hyper3d",
 ]);
 
 function readConnectionId(request: Request): string {

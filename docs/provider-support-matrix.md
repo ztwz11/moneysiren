@@ -13,7 +13,8 @@ This matrix reflects the current local product model. Do not upgrade a provider'
 | Cloudflare | available for fixture/account-dependent billing-usage review | billing, usage, health | API token and account IDs | Billing surfaces depend on account/API availability; no write actions. |
 | GCP | planned/local setup only | connection readiness | gcloud/ADC setup | Not a v0.1 sync connector. |
 | Vercel, GitHub Actions, Anthropic API, Railway, Fly.io and other catalog entries | planned or research | connection readiness only | provider-specific | Do not describe as available sync connectors yet. |
-| Meshy, Tripo, ElevenLabs, Runway, Luma, Kling AI, fal | planned, catalog only | none yet; official balance or usage API identified | API key | Not sync connectors. Nothing is collected. |
+| Meshy, Tripo, Hyper3D Rodin, ElevenLabs, Runway, Luma, Kling AI, Higgsfield, HeyGen, PixVerse, Vidu, Hedra, Stability AI, Black Forest Labs, Recraft, fal | planned, catalog only | none yet; official balance or usage API identified | API key | Not sync connectors. Nothing is collected. |
+| OpenRouter, DeepSeek, xAI, Cursor | planned, catalog only | none yet; official balance or spend API identified | API or management key | Not sync connectors. Nothing is collected. Cursor's Admin API covers teams only. |
 | Suno, Midjourney | research, catalog only | none | no public API | Check credits or GPU time in the service itself. Do not use unofficial wrapper APIs. |
 
 ## Read-Only Rule

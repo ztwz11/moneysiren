@@ -67,6 +67,10 @@ Shown as planned or research only:
 - Oracle Cloud
 - Anthropic Claude
 - Google Gemini / Vertex AI
+- OpenRouter
+- DeepSeek
+- xAI (Grok)
+- Cursor
 - Vercel
 - GitHub Actions
 - Railway
@@ -86,6 +90,15 @@ Shown as planned or research only:
 - Luma
 - Kling AI
 - fal
+- Higgsfield
+- HeyGen
+- PixVerse
+- Vidu
+- Hedra
+- Stability AI
+- Black Forest Labs (FLUX)
+- Recraft
+- Hyper3D Rodin
 
 No new provider connector is implemented in this web UI slice.
 

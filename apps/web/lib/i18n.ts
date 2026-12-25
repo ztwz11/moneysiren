@@ -1,4 +1,4 @@
-import type { CreativeKind } from "./provider-catalog";
+import type { ServiceKind } from "./provider-catalog";
 
 const BASE_LOCALES = ["ko", "en", "ja"] as const;
 
@@ -167,7 +167,7 @@ export interface Messages {
     planned: string;
     research: string;
     noPublicApi: string;
-    creativeKinds: Record<CreativeKind, string>;
+    serviceKinds: Record<ServiceKind, string>;
   };
   settings: {
     connectionsTitle: string;
@@ -550,13 +550,15 @@ const baseMessages = {
       planned: "Planned",
       research: "Research",
       noPublicApi: "No public API",
-      creativeKinds: {
+      serviceKinds: {
         music: "Music generation",
         image: "Image generation",
         model_3d: "3D generation",
         voice: "Voice generation",
         video: "Video generation",
         model_api: "Model API",
+        llm_api: "Language model API",
+        coding_tool: "Coding tool",
       },
     },
     settings: {
@@ -978,13 +980,15 @@ const baseMessages = {
       planned: "예정",
       research: "검토",
       noPublicApi: "공개 API 없음",
-      creativeKinds: {
+      serviceKinds: {
         music: "음악 생성",
         image: "이미지 생성",
         model_3d: "3D 생성",
         voice: "음성 생성",
         video: "영상 생성",
         model_api: "모델 API",
+        llm_api: "언어 모델 API",
+        coding_tool: "코딩 도구",
       },
     },
     settings: {
@@ -1406,13 +1410,15 @@ const baseMessages = {
       planned: "予定",
       research: "調査",
       noPublicApi: "公開 API なし",
-      creativeKinds: {
+      serviceKinds: {
         music: "音楽生成",
         image: "画像生成",
         model_3d: "3D 生成",
         voice: "音声生成",
         video: "動画生成",
         model_api: "モデル API",
+        llm_api: "言語モデル API",
+        coding_tool: "コーディングツール",
       },
     },
     settings: {
@@ -1698,13 +1704,15 @@ const addedLocaleMessageOverrides = {
   zh: {
     catalog: {
       noPublicApi: "无公开 API",
-      creativeKinds: {
+      serviceKinds: {
         music: "音乐生成",
         image: "图像生成",
         model_3d: "3D 生成",
         voice: "语音生成",
         video: "视频生成",
         model_api: "模型 API",
+        llm_api: "语言模型 API",
+        coding_tool: "编程工具",
       },
     },
     app: {
@@ -1750,13 +1758,15 @@ const addedLocaleMessageOverrides = {
   es: {
     catalog: {
       noPublicApi: "Sin API pública",
-      creativeKinds: {
+      serviceKinds: {
         music: "Generación de música",
         image: "Generación de imágenes",
         model_3d: "Generación 3D",
         voice: "Generación de voz",
         video: "Generación de vídeo",
         model_api: "API de modelos",
+        llm_api: "API de modelos de lenguaje",
+        coding_tool: "Herramienta de programación",
       },
     },
     app: {
@@ -1802,13 +1812,15 @@ const addedLocaleMessageOverrides = {
   fr: {
     catalog: {
       noPublicApi: "Pas d’API publique",
-      creativeKinds: {
+      serviceKinds: {
         music: "Génération de musique",
         image: "Génération d’images",
         model_3d: "Génération 3D",
         voice: "Génération de voix",
         video: "Génération de vidéo",
         model_api: "API de modèles",
+        llm_api: "API de modèles de langage",
+        coding_tool: "Outil de programmation",
       },
     },
     app: {
@@ -1854,13 +1866,15 @@ const addedLocaleMessageOverrides = {
   de: {
     catalog: {
       noPublicApi: "Keine öffentliche API",
-      creativeKinds: {
+      serviceKinds: {
         music: "Musikerzeugung",
         image: "Bilderzeugung",
         model_3d: "3D-Erzeugung",
         voice: "Spracherzeugung",
         video: "Videoerzeugung",
         model_api: "Modell-API",
+        llm_api: "Sprachmodell-API",
+        coding_tool: "Programmierwerkzeug",
       },
     },
     app: {

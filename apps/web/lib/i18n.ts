@@ -1,3 +1,5 @@
+import type { CreativeKind } from "./provider-catalog";
+
 const BASE_LOCALES = ["ko", "en", "ja"] as const;
 
 export const LOCALES = ["ko", "en", "ja", "zh", "es", "fr", "de"] as const;
@@ -164,6 +166,8 @@ export interface Messages {
     available: string;
     planned: string;
     research: string;
+    noPublicApi: string;
+    creativeKinds: Record<CreativeKind, string>;
   };
   settings: {
     connectionsTitle: string;
@@ -545,6 +549,15 @@ const baseMessages = {
       available: "Available",
       planned: "Planned",
       research: "Research",
+      noPublicApi: "No public API",
+      creativeKinds: {
+        music: "Music generation",
+        image: "Image generation",
+        model_3d: "3D generation",
+        voice: "Voice generation",
+        video: "Video generation",
+        model_api: "Model API",
+      },
     },
     settings: {
       connectionsTitle: "Connections",
@@ -964,6 +977,15 @@ const baseMessages = {
       available: "사용 가능",
       planned: "예정",
       research: "검토",
+      noPublicApi: "공개 API 없음",
+      creativeKinds: {
+        music: "음악 생성",
+        image: "이미지 생성",
+        model_3d: "3D 생성",
+        voice: "음성 생성",
+        video: "영상 생성",
+        model_api: "모델 API",
+      },
     },
     settings: {
       connectionsTitle: "연결",
@@ -1383,6 +1405,15 @@ const baseMessages = {
       available: "利用可能",
       planned: "予定",
       research: "調査",
+      noPublicApi: "公開 API なし",
+      creativeKinds: {
+        music: "音楽生成",
+        image: "画像生成",
+        model_3d: "3D 生成",
+        voice: "音声生成",
+        video: "動画生成",
+        model_api: "モデル API",
+      },
     },
     settings: {
       connectionsTitle: "接続",
@@ -1665,6 +1696,17 @@ const baseMessages = {
 
 const addedLocaleMessageOverrides = {
   zh: {
+    catalog: {
+      noPublicApi: "无公开 API",
+      creativeKinds: {
+        music: "音乐生成",
+        image: "图像生成",
+        model_3d: "3D 生成",
+        voice: "语音生成",
+        video: "视频生成",
+        model_api: "模型 API",
+      },
+    },
     app: {
       subtitle: "本地费用、用量和健康状态运营面板。",
       menu: "打开菜单",
@@ -1706,6 +1748,17 @@ const addedLocaleMessageOverrides = {
     },
   },
   es: {
+    catalog: {
+      noPublicApi: "Sin API pública",
+      creativeKinds: {
+        music: "Generación de música",
+        image: "Generación de imágenes",
+        model_3d: "Generación 3D",
+        voice: "Generación de voz",
+        video: "Generación de vídeo",
+        model_api: "API de modelos",
+      },
+    },
     app: {
       subtitle: "Panel local de gasto, uso y estado.",
       menu: "Abrir menú",
@@ -1747,6 +1800,17 @@ const addedLocaleMessageOverrides = {
     },
   },
   fr: {
+    catalog: {
+      noPublicApi: "Pas d’API publique",
+      creativeKinds: {
+        music: "Génération de musique",
+        image: "Génération d’images",
+        model_3d: "Génération 3D",
+        voice: "Génération de voix",
+        video: "Génération de vidéo",
+        model_api: "API de modèles",
+      },
+    },
     app: {
       subtitle: "Tableau local des coûts, usages et états.",
       menu: "Ouvrir le menu",
@@ -1788,6 +1852,17 @@ const addedLocaleMessageOverrides = {
     },
   },
   de: {
+    catalog: {
+      noPublicApi: "Keine öffentliche API",
+      creativeKinds: {
+        music: "Musikerzeugung",
+        image: "Bilderzeugung",
+        model_3d: "3D-Erzeugung",
+        voice: "Spracherzeugung",
+        video: "Videoerzeugung",
+        model_api: "Modell-API",
+      },
+    },
     app: {
       subtitle: "Lokales Dashboard für Kosten, Nutzung und Zustand.",
       menu: "Menü öffnen",

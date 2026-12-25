@@ -682,21 +682,39 @@ export function ProviderCatalogView({
             />
             <div>
               <h2 className="panel-title">{provider.name}</h2>
-              <p className="metric-meta">{provider.category}</p>
+              <p className="metric-meta">
+                {provider.creativeKind === undefined
+                  ? provider.category
+                  : `${provider.category} · ${messages.catalog.creativeKinds[provider.creativeKind]}`}
+              </p>
             </div>
           </div>
           <div className="badge-row">
             <StatusBadge messages={messages} state={provider.status} />
             <StatusBadge messages={messages} state={provider.liveGranularity} />
           </div>
-          <KeyValue label={messages.catalog.auth} value={provider.authMethods.join(", ")} />
+          <KeyValue label={messages.catalog.auth} value={provider.authMethods.join(", ") || messages.catalog.noPublicApi} />
           <KeyValue label={messages.catalog.data} value={provider.dataSurfaces.join(", ")} />
-          <Link
-            className={provider.status === "available" ? "primary-button" : "ghost-button"}
-            href={`/${locale}/settings/connections#${provider.key}`}
-          >
-            {messages.catalog.connect}
-          </Link>
+          {provider.status === "available" ? (
+            <Link className="primary-button" href={`/${locale}/settings/connections#${provider.key}`}>
+              {messages.catalog.connect}
+            </Link>
+          ) : (
+            <div className="catalog-card-links">
+              {provider.setupLinks.map((link) => (
+                <a
+                  className="inline-link"
+                  href={link.href}
+                  key={link.href}
+                  rel="noreferrer"
+                  target="_blank"
+                  title={link.description}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          )}
         </article>
       ))}
     </div>

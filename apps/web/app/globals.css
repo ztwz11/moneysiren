@@ -988,6 +988,12 @@ select {
   color: #5b45c4;
 }
 
+.provider-mark-creative {
+  background: #fdf2f8;
+  border-color: #f3cfe2;
+  color: #a21560;
+}
+
 .provider-swatch-render,
 .provider-mark-render {
   background: #eef2f6;
@@ -1533,6 +1539,14 @@ select {
   align-self: end;
   margin-top: 4px;
   width: 100%;
+}
+
+.catalog-card-links {
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 4px;
 }
 
 .catalog-provider-mark {

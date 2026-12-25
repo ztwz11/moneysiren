@@ -180,6 +180,13 @@ const apiKeyProviders = new Set<ProviderKey>([
   "mongodb-atlas",
   "datadog",
   "sentry",
+  "meshy",
+  "tripo",
+  "elevenlabs",
+  "runway",
+  "luma",
+  "kling",
+  "fal",
 ]);
 
 function readConnectionId(request: Request): string {

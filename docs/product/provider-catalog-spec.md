@@ -29,6 +29,7 @@ Categories:
 
 - Cloud
 - AI
+- Creative AI
 - Database
 - Hosting
 - Observability
@@ -48,7 +49,7 @@ Provider cards show:
 - supported auth methods.
 - supported data surfaces: cost, usage, health, forecast, emergency planned.
 - `Connect` for available providers.
-- `View roadmap` for planned or research providers.
+- official key, usage and billing links for planned or research providers.
 
 ## Initial Catalog
 
@@ -76,6 +77,15 @@ Shown as planned or research only:
 - MongoDB Atlas
 - Datadog
 - Sentry
+- Suno
+- Midjourney
+- Meshy
+- Tripo
+- ElevenLabs
+- Runway
+- Luma
+- Kling AI
+- fal
 
 No new provider connector is implemented in this web UI slice.
 

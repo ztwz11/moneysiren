@@ -18,6 +18,15 @@ export const PROVIDER_KEYS = [
   "mongodb-atlas",
   "datadog",
   "sentry",
+  "suno",
+  "midjourney",
+  "meshy",
+  "tripo",
+  "elevenlabs",
+  "runway",
+  "luma",
+  "kling",
+  "fal",
   "codex-cli",
   "codex-app",
   "claude-cli",
@@ -36,7 +45,9 @@ export const CONNECTABLE_PROVIDER_KEYS = [
 export type ProviderKey = (typeof PROVIDER_KEYS)[number];
 export type LiveProviderKey = (typeof LIVE_PROVIDER_KEYS)[number];
 export type ProviderCatalogStatus = "available" | "planned" | "research";
-export type ProviderCategory = "Cloud" | "AI" | "Database" | "Hosting" | "Observability";
+export const PROVIDER_CATEGORIES = ["Cloud", "AI", "Creative AI", "Database", "Hosting", "Observability"] as const;
+export type ProviderCategory = (typeof PROVIDER_CATEGORIES)[number];
+export type CreativeKind = "music" | "image" | "model_3d" | "voice" | "video" | "model_api";
 export type LiveGranularity =
   | "exact_today"
   | "daily_bucket"
@@ -49,6 +60,8 @@ export interface ProviderCatalogItem {
   key: ProviderKey;
   name: string;
   category: ProviderCategory;
+  creativeKind?: CreativeKind;
+  searchAliases?: readonly string[];
   status: ProviderCatalogStatus;
   authMethods: readonly string[];
   dataSurfaces: readonly string[];
@@ -625,6 +638,249 @@ export const providerCatalog: readonly ProviderCatalogItem[] = [
     ],
   },
   {
+    key: "suno",
+    name: "Suno",
+    category: "Creative AI",
+    creativeKind: "music",
+    searchAliases: ["수노", "스노"],
+    status: "research",
+    authMethods: [],
+    dataSurfaces: ["subscription credits"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: [],
+    credentialRequirements: ["No public API yet; check remaining credits in the Suno app"],
+    setupLinks: [
+      {
+        label: "Plans and credits",
+        href: "https://suno.com/pricing",
+        description: "Compare Suno plans and their credit allowances.",
+        valueHints: ["credits"],
+      },
+      {
+        label: "Check your plan",
+        href: "https://help.suno.com/en/articles/2410049",
+        description: "Find which Suno plan is active on the account.",
+        valueHints: ["plan"],
+      },
+    ],
+  },
+  {
+    key: "midjourney",
+    name: "Midjourney",
+    category: "Creative AI",
+    creativeKind: "image",
+    searchAliases: ["미드저니"],
+    status: "research",
+    authMethods: [],
+    dataSurfaces: ["GPU time"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: [],
+    credentialRequirements: ["No public API; check remaining GPU time on the Midjourney account page"],
+    setupLinks: [
+      {
+        label: "Account and GPU time",
+        href: "https://www.midjourney.com/account",
+        description: "Check the subscription and remaining GPU time.",
+        valueHints: ["GPU time"],
+      },
+      {
+        label: "Midjourney docs",
+        href: "https://docs.midjourney.com/",
+        description: "Review plans and usage limits.",
+        valueHints: ["plans"],
+      },
+    ],
+  },
+  {
+    key: "meshy",
+    name: "Meshy",
+    category: "Creative AI",
+    creativeKind: "model_3d",
+    searchAliases: ["메시", "매시"],
+    status: "planned",
+    authMethods: ["API key"],
+    dataSurfaces: ["credit balance"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: ["MESHY_API_KEY"],
+    credentialRequirements: ["Meshy API key"],
+    setupLinks: [
+      {
+        label: "Authentication",
+        href: "https://docs.meshy.ai/en/api/authentication",
+        description: "Review Meshy API key setup.",
+        valueHints: ["MESHY_API_KEY"],
+      },
+      {
+        label: "Balance API",
+        href: "https://docs.meshy.ai/en/api/v2/balance",
+        description: "Planned integration target for the remaining credit balance.",
+        valueHints: ["GET /openapi/v2/balance"],
+      },
+    ],
+  },
+  {
+    key: "tripo",
+    name: "Tripo",
+    category: "Creative AI",
+    creativeKind: "model_3d",
+    searchAliases: ["트라이포", "트리포"],
+    status: "planned",
+    authMethods: ["API key"],
+    dataSurfaces: ["credit balance", "usage"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: ["TRIPO_API_KEY"],
+    credentialRequirements: ["Tripo API key"],
+    setupLinks: [
+      {
+        label: "API keys",
+        href: "https://developers.tripo3d.com/en/keys",
+        description: "Create or manage a Tripo API key.",
+        valueHints: ["TRIPO_API_KEY"],
+      },
+      {
+        label: "Balance and usage API",
+        href: "https://developers.tripo3d.com/en/docs/account",
+        description: "Planned integration target for credit balance and per-task usage.",
+        valueHints: ["GET /v3/account/balance", "GET /v3/account/usage"],
+      },
+    ],
+  },
+  {
+    key: "elevenlabs",
+    name: "ElevenLabs",
+    category: "Creative AI",
+    creativeKind: "voice",
+    searchAliases: ["일레븐랩스"],
+    status: "planned",
+    authMethods: ["API key"],
+    dataSurfaces: ["usage", "quota"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: ["ELEVENLABS_API_KEY"],
+    credentialRequirements: ["ElevenLabs API key limited to user read access"],
+    setupLinks: [
+      {
+        label: "API keys",
+        href: "https://elevenlabs.io/app/settings/api-keys",
+        description: "Create or manage a scoped ElevenLabs API key.",
+        valueHints: ["ELEVENLABS_API_KEY"],
+      },
+      {
+        label: "Subscription API",
+        href: "https://elevenlabs.io/docs/api-reference/user/subscription/get",
+        description: "Planned integration target for used characters, limit and reset time.",
+        valueHints: ["GET /v1/user/subscription"],
+      },
+    ],
+  },
+  {
+    key: "runway",
+    name: "Runway",
+    category: "Creative AI",
+    creativeKind: "video",
+    searchAliases: ["런웨이"],
+    status: "planned",
+    authMethods: ["API key"],
+    dataSurfaces: ["credit balance", "usage"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: ["RUNWAYML_API_SECRET"],
+    credentialRequirements: ["Runway developer API secret"],
+    setupLinks: [
+      {
+        label: "Developer portal",
+        href: "https://dev.runwayml.com/",
+        description: "Create or manage a Runway API secret.",
+        valueHints: ["RUNWAYML_API_SECRET"],
+      },
+      {
+        label: "Usage reporting",
+        href: "https://docs.dev.runwayml.com/usage/workspace-reporting/",
+        description: "Planned integration target. API credits and web app credits are separate pools.",
+        valueHints: ["/v1/organization/usage"],
+      },
+    ],
+  },
+  {
+    key: "luma",
+    name: "Luma",
+    category: "Creative AI",
+    creativeKind: "video",
+    searchAliases: ["루마"],
+    status: "planned",
+    authMethods: ["API key"],
+    dataSurfaces: ["credit balance"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: ["LUMAAI_API_KEY"],
+    credentialRequirements: ["Luma API key"],
+    setupLinks: [
+      {
+        label: "Luma API docs",
+        href: "https://docs.lumalabs.ai/docs/api",
+        description: "Review Luma API keys and billing. Web app credits do not carry over to the API.",
+        valueHints: ["LUMAAI_API_KEY"],
+      },
+      {
+        label: "Credits API",
+        href: "https://docs.lumalabs.ai/reference/getcredits",
+        description: "Planned integration target for the remaining API credits.",
+        valueHints: ["GET /dream-machine/v1/credits"],
+      },
+    ],
+  },
+  {
+    key: "kling",
+    name: "Kling AI",
+    category: "Creative AI",
+    creativeKind: "video",
+    searchAliases: ["클링"],
+    status: "planned",
+    authMethods: ["API key"],
+    dataSurfaces: ["resource package balance"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: ["KLING_API_KEY"],
+    credentialRequirements: ["Kling AI developer API key"],
+    setupLinks: [
+      {
+        label: "Developer portal",
+        href: "https://kling.ai/dev",
+        description: "Create or manage Kling AI developer access.",
+        valueHints: ["KLING_API_KEY"],
+      },
+      {
+        label: "Account usage API",
+        href: "https://kling.ai/document-api/api/assets/account-usage",
+        description: "Planned integration target for resource package balances.",
+        valueHints: ["GET /account/costs"],
+      },
+    ],
+  },
+  {
+    key: "fal",
+    name: "fal",
+    category: "Creative AI",
+    creativeKind: "model_api",
+    searchAliases: ["팔"],
+    status: "planned",
+    authMethods: ["API key"],
+    dataSurfaces: ["cost", "usage", "credit balance"],
+    liveGranularity: "unavailable",
+    requiredEnvKeys: ["FAL_KEY"],
+    credentialRequirements: ["fal API key with billing read access"],
+    setupLinks: [
+      {
+        label: "API keys",
+        href: "https://fal.ai/dashboard/keys",
+        description: "Create or manage a fal API key.",
+        valueHints: ["FAL_KEY"],
+      },
+      {
+        label: "Account billing API",
+        href: "https://fal.ai/docs/platform-apis/v1/account/billing",
+        description: "Planned integration target for the remaining credit balance in USD.",
+        valueHints: ["GET /v1/account/billing"],
+      },
+    ],
+  },
+  {
     key: "codex-cli",
     name: "Codex CLI",
     category: "AI",
@@ -720,6 +976,13 @@ export const providerCatalog: readonly ProviderCatalogItem[] = [
     ],
   },
 ];
+
+export function matchesProviderSearch(provider: ProviderCatalogItem, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+
+  return needle.length === 0 ||
+    [provider.name, ...(provider.searchAliases ?? [])].some((term) => term.toLowerCase().includes(needle));
+}
 
 export function findAvailableProvider(key: string): ProviderCatalogItem | undefined {
   return providerCatalog.find((provider) => provider.key === key || provider.liveProviderKey === key);

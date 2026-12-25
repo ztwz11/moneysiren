@@ -21,6 +21,8 @@ const STORE_WITH_SENSITIVE_VALUES: ViewModelStore = {
     {
       providerKey: "openai",
       collectedAt: NOW.toISOString(),
+      periodStart: NOW.toISOString().slice(0, 10),
+      periodEnd: NOW.toISOString().slice(0, 10),
       estimatedAmountMinor: 1234,
       currency: "USD",
       confidence: "medium",

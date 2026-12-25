@@ -176,6 +176,8 @@ function localStoreToViewModelStore(store: LocalStore): ViewModelStore {
     billingSnapshots: store.billingSnapshots.map((snapshot) => ({
       providerKey: snapshot.providerKey,
       collectedAt: snapshot.collectedAt,
+      periodStart: snapshot.periodStart,
+      periodEnd: snapshot.periodEnd,
       amountMinor: snapshot.amountMinor,
       currency: snapshot.currency,
       status: snapshot.status,
@@ -191,6 +193,8 @@ function localStoreToViewModelStore(store: LocalStore): ViewModelStore {
     costEstimates: store.costEstimates.map((estimate) => ({
       providerKey: estimate.providerKey,
       collectedAt: estimate.collectedAt,
+      periodStart: estimate.periodStart,
+      periodEnd: estimate.periodEnd,
       estimatedAmountMinor: estimate.estimatedAmountMinor,
       currency: estimate.currency,
       confidence: estimate.confidence,

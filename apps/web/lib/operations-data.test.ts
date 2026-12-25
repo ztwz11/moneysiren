@@ -28,6 +28,7 @@ const BASE_DASHBOARD: DashboardSnapshot = {
       displayName: "AWS Cost Explorer",
       estimatedAmountMinor: 2000,
       billingAmountMinor: 1100,
+      billedTodayAmountMinor: 0,
       currency: "USD",
       usageSnapshotCount: 2,
       billingSnapshotCount: 1,
@@ -80,6 +81,22 @@ const BASE_DASHBOARD: DashboardSnapshot = {
 };
 
 describe("operations dashboard data", () => {
+  it("adds today's synced bucket to the forecast once", () => {
+    const [row] = BASE_DASHBOARD.providers;
+    const dashboard = buildOperationsDashboard({
+      ...BASE_DASHBOARD,
+      providers: [{ ...row!, billingAmountMinor: 1300, billedTodayAmountMinor: 200 }],
+    }, {
+      env: { AWS_PROFILE: "fake-profile" },
+      now: new Date("2026-06-05T03:00:00.000Z"),
+      timezone: "Asia/Seoul",
+    });
+
+    // 1100 over 4 finished days, 200 so far today, 25 days left at 275 a day.
+    expect(dashboard.summary.confirmedThroughYesterdayAmountMinor).toBe(1100);
+    expect(dashboard.summary.monthForecastAmountMinor).toBe(1100 + 200 + 6875);
+  });
+
   it("separates canonical and live freshness without exposing secret values", () => {
     const dashboard = buildOperationsDashboard(BASE_DASHBOARD, {
       env: {

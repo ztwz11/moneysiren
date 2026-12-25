@@ -33,6 +33,7 @@ import {
 } from "../lib/desktop-preference-events";
 import { openHudDashboardRoute } from "../lib/hud-navigation";
 import { ProviderIcon } from "./ProviderIcon";
+import { useStoredFlag } from "./useStoredFlag";
 
 interface AppShellProps {
   children: ReactNode;
@@ -72,7 +73,7 @@ export function AppShell({
   const pathname = usePathname();
   const [desktopEnabled, setDesktopEnabled] = useState(initialDesktopEnabled);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useStoredFlag("sidebar.collapsed", false);
   const navGroups = buildNavGroups(locale, messages, serviceNavItems);
 
   useEffect(() => {
@@ -161,7 +162,7 @@ export function AppShell({
             collapsed={sidebarCollapsed}
             locale={locale}
             messages={messages}
-            onToggleCollapsed={() => setSidebarCollapsed((current) => !current)}
+            onToggleCollapsed={() => setSidebarCollapsed(!sidebarCollapsed)}
             pathname={pathname}
             timezone={timezone}
           />
@@ -228,9 +229,11 @@ function Navigation({
 
             return (
               <Link
+                aria-current={active ? "page" : undefined}
                 className={active ? "nav-link nav-link-active" : "nav-link"}
                 href={item.href}
                 key={key}
+                title={item.label}
                 {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
               >
                 <span className="nav-link-body">
@@ -248,7 +251,7 @@ function Navigation({
 
 function NavItemIcon({ item }: { item: NavItem }) {
   if (item.providerKey !== undefined) {
-    return <ProviderIcon className={`nav-provider-icon provider-mark-${item.providerKey}`} providerKey={item.providerKey} />;
+    return <ProviderIcon className={"nav-provider-icon"} providerKey={item.providerKey} />;
   }
 
   const Icon = item.icon;

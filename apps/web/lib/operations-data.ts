@@ -43,8 +43,11 @@ import {
   type LiveTodayUsageMetric,
   type LiveTodayUsageSummary,
 } from "./live-today";
+import { resolveDashboardTimezone } from "./dashboard-timezone";
 import { readExchangeRate, type ExchangeRateResult } from "./exchange-rates";
 import { readLocalAiCliStatus, type LocalAiCliStatusPayload } from "./local-tools";
+
+export { resolveDashboardTimezone };
 
 export type CanonicalFreshness = "fresh" | "stale" | "missing";
 export type LiveFreshness = "live" | "stale" | "error" | "unavailable" | "not_configured" | "locked";
@@ -271,7 +274,7 @@ export function buildOperationsDashboard(
       conversion,
     );
     const confirmed = convertAmountMinorForDisplay(
-      row?.billingAmountMinor ?? 0,
+      (row?.billingAmountMinor ?? 0) - (row?.billedTodayAmountMinor ?? 0),
       row?.currency ?? snapshot.summary.currency,
       conversion,
     );
@@ -344,8 +347,22 @@ export function buildOperationsDashboard(
     options.timezone,
     remainingDays,
   );
+  // Without a live value, today's synced daily bucket is the best figure for today.
+  const liveProviderKeys = new Set(includedLiveProviders.map((provider) => provider.providerKey));
+  const billedTodayAmountMinor = sum(
+    visibleProviders
+      .filter((provider) => !liveProviderKeys.has(provider.providerKey))
+      .map((provider) => snapshot.providers.find((row) => row.providerKey === provider.providerKey))
+      .map((row) => convertAmountMinorForDisplay(
+        row?.billedTodayAmountMinor ?? 0,
+        row?.currency ?? snapshot.summary.currency,
+        conversion,
+      ))
+      .filter((amount) => amount.currency === conversion.displayCurrency)
+      .map((amount) => amount.amountMinor),
+  );
   const monthForecastAmountMinor =
-    confirmedThroughYesterdayAmountMinor + todayLiveAmountMinor + projectedRemainingDays;
+    confirmedThroughYesterdayAmountMinor + todayLiveAmountMinor + billedTodayAmountMinor + projectedRemainingDays;
   const budget = buildBudgetStatus(
     options.notificationPreferences?.dashboard.budget,
     monthForecastAmountMinor,
@@ -717,16 +734,6 @@ function resetCreditMetricIdentity(metric: LiveTodayUsageMetric): string {
     metric.source ?? "",
     metric.value,
   ].join(":");
-}
-
-export function resolveDashboardTimezone(env: Record<string, string | undefined> = process.env): string {
-  const configured = env.MONEYSIREN_TIMEZONE?.trim();
-
-  if (configured !== undefined && configured.length > 0 && isValidTimeZone(configured)) {
-    return configured;
-  }
-
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 
 function summarizeCanonicalFreshness(
@@ -1296,13 +1303,4 @@ function datePartsInTimezone(date: Date, timezone: string): { year: number; mont
     month: Number(parts.find((part) => part.type === "month")?.value ?? "01"),
     day: Number(parts.find((part) => part.type === "day")?.value ?? "01"),
   };
-}
-
-function isValidTimeZone(timezone: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date());
-    return true;
-  } catch {
-    return false;
-  }
 }

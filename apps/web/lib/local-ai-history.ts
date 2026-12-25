@@ -15,7 +15,7 @@ const DEFAULT_DB_PATH = ".moneysiren/moneysiren.sqlite";
 const DEFAULT_TIMEZONE = "Asia/Seoul";
 const DEFAULT_HISTORY_DAYS = 400;
 const MAX_HISTORY_DAYS = 4_000;
-const PARSER_VERSION = "local-ai-history-v1";
+const PARSER_VERSION = "local-ai-history-v2";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface LocalAiUsageHistoryOptions {

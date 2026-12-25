@@ -165,6 +165,7 @@ describe("dashboard data adapter", () => {
         displayName: "AWS Cost Explorer",
         estimatedAmountMinor: 2500,
         billingAmountMinor: 1299,
+        billedTodayAmountMinor: 0,
         currency: "USD",
         usageSnapshotCount: 1,
         billingSnapshotCount: 1,
@@ -230,6 +231,53 @@ describe("dashboard data adapter", () => {
       ]),
     );
     expectDashboardPayloadIsRedacted(snapshot);
+  });
+
+  it("counts only the current month and separates today's daily bucket", () => {
+    const cost = (id: string, periodStart: string, periodEnd: string) => ({
+      id,
+      providerKey: "openai",
+      collectedAt: "2026-06-02T08:00:00.000Z",
+      periodStart,
+      periodEnd,
+      currency: "USD",
+      metadataJson: {},
+    });
+    const costs = [
+      { ...cost("april", "2026-04-01", "2026-05-01"), amount: 10000 },
+      { ...cost("may", "2026-05-31", "2026-06-01"), amount: 5000 },
+      { ...cost("yesterday", "2026-06-01", "2026-06-02"), amount: 300 },
+      { ...cost("today", "2026-06-02", "2026-06-03"), amount: 40 },
+    ];
+    const snapshot = buildDashboardSnapshot({
+      appliedMigrationIds: [],
+      providers: [{
+        id: "provider:openai",
+        key: "openai",
+        displayName: "OpenAI",
+        connectorVersion: "0.1.0",
+        createdAt: GENERATED_AT,
+        updatedAt: GENERATED_AT,
+      }],
+      usageSnapshots: [],
+      billingSnapshots: costs.map(({ amount, ...row }) => ({ ...row, amountMinor: amount, status: "current" })),
+      serviceHealthSnapshots: [],
+      costEstimates: costs.map(({ amount, ...row }) => ({
+        ...row,
+        estimatedAmountMinor: amount,
+        confidence: "high" as const,
+      })),
+      alerts: [],
+      reportRuns: [],
+      emergencyActionRuns: [],
+    }, { generatedAt: "2026-06-02T09:00:00.000Z", timezone: "UTC" });
+
+    expect(snapshot.summary).toMatchObject({ totalEstimatedAmountMinor: 340, totalBillingAmountMinor: 340 });
+    expect(snapshot.providers[0]).toMatchObject({
+      estimatedAmountMinor: 340,
+      billingAmountMinor: 340,
+      billedTodayAmountMinor: 40,
+    });
   });
 
   it("uses the latest collected snapshot per day for daily usage trends", () => {

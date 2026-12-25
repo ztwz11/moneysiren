@@ -10,6 +10,7 @@ import {
   type DailyProviderSummary,
   type DailyReportInput,
 } from "../../../../packages/report/src/index.js";
+import { isCurrentMonthPeriod, type BillingPeriodClock } from "../../../../packages/view-model/src/billing-period.js";
 import type { CliExecutionContext } from "../cli.js";
 import { loadCliConfig, resolveDbPath } from "./shared.js";
 
@@ -36,13 +37,14 @@ export async function runReportCommand(args: readonly string[], context: CliExec
 
   const now = context.now();
   const generatedAt = now.toISOString();
-  const reportDate = formatDailyReportDate(now, resolveDailyReportTimeZone(context.env));
+  const timezone = resolveDailyReportTimeZone(context.env);
+  const reportDate = formatDailyReportDate(now, timezone);
   const store = await readLocalStore({ dbPath });
 
   const reportInput: DailyReportInput = {
     reportDate,
     generatedAt,
-    providerSummaries: buildProviderSummaries(store),
+    providerSummaries: buildProviderSummaries(store, { now, timezone }),
     reportRunStatus: parsedArgs.deliveryTarget === "slack" ? "sent" : "rendered",
   };
 
@@ -232,7 +234,7 @@ async function recordSlackReportRun(
   });
 }
 
-function buildProviderSummaries(store: LocalStore): DailyProviderSummary[] {
+function buildProviderSummaries(store: LocalStore, clock: BillingPeriodClock): DailyProviderSummary[] {
   return store.providers.map((provider) => {
     const usageSnapshots = store.usageSnapshots.filter((snapshot) => snapshot.providerKey === provider.key);
     const billingSnapshots = store.billingSnapshots.filter((snapshot) => snapshot.providerKey === provider.key);
@@ -255,7 +257,9 @@ function buildProviderSummaries(store: LocalStore): DailyProviderSummary[] {
       usageSnapshotCount: usageSnapshots.length,
       billingSnapshotCount: billingSnapshots.length,
       healthStatus: summarizeHealth(serviceHealthSnapshots.map((snapshot) => snapshot.status)),
-      estimatedAmountMinor: costEstimates.reduce((total, snapshot) => total + snapshot.estimatedAmountMinor, 0),
+      estimatedAmountMinor: costEstimates
+        .filter((snapshot) => isCurrentMonthPeriod(snapshot, clock))
+        .reduce((total, snapshot) => total + snapshot.estimatedAmountMinor, 0),
       currency,
       alertCount: alerts.length,
     };

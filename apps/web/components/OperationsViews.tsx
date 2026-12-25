@@ -51,15 +51,20 @@ export function PageHeader({
   title,
   subtitle,
   meta,
+  providerKey,
 }: {
   title: string;
   subtitle: string;
   meta?: ReactNode;
+  providerKey?: string;
 }) {
   return (
     <header className="page-header">
       <div>
-        <h1 className="page-title">{title}</h1>
+        <h1 className="page-title">
+          {providerKey === undefined ? null : <ProviderIcon className="provider-mark" providerKey={providerKey} />}
+          {title}
+        </h1>
         <p className="page-subtitle">{subtitle}</p>
       </div>
       {meta === undefined ? null : <div className="meta-stack">{meta}</div>}
@@ -191,6 +196,7 @@ export function OverviewView({ dashboard, locale, messages, grouping = "service"
           value={formatMinorAmount(dashboard.summary.monthForecastAmountMinor, dashboard.summary.currency, locale)}
           meta={`${messages.dashboard.canonicalCoverage}: ${dashboard.summary.canonicalCoverageDate ?? labelFor(messages, "missing")}`}
           progress={forecastCoveragePercent(dashboard)}
+          progressState="neutral"
         />
         <MetricCard
           label={messages.dashboard.monthlyBudget}
@@ -273,13 +279,13 @@ export function TodayLiveView({ dashboard, locale, messages, grouping = "service
               grouping={grouping}
               messages={messages}
             />
-            <LiveRefreshButton label={messages.dashboard.refresh} />
+            <LiveRefreshButton errorLabel={messages.dashboard.refreshFailed} label={messages.dashboard.refresh} />
           </div>
         </div>
         <div className="status-strip">
           <StatusMetric label={messages.dashboard.includedProviders} value={String(liveStats.included)} state="live" messages={messages} />
           <StatusMetric label={messages.dashboard.excludedProviders} value={String(liveStats.excluded)} state={liveStats.excluded > 0 ? "warning" : "ok"} messages={messages} />
-          <StatusMetric label={messages.services.confidence} value={liveStats.confidence} state={liveStats.confidence === "none" ? "stale" : "ok"} messages={messages} />
+          <StatusMetric label={messages.services.confidence} value={labelFor(messages, liveStats.confidence)} state={liveStats.confidence === "none" ? "stale" : "ok"} messages={messages} />
         </div>
         <TodayLiveDisplayTables
           dashboard={dashboard}
@@ -384,10 +390,7 @@ export function RisksView({ dashboard, locale, messages, grouping = "service", g
               <tbody>
                 {riskProviders.map((provider) => (
                   <tr key={rowKey(provider)}>
-                    <td>
-                      <strong>{provider.displayName}</strong>
-                      <div className="muted">{rowSubLabel(provider)}</div>
-                    </td>
+                    <td>{serviceNameCell(provider, rowSubLabel(provider))}</td>
                     <td><StatusBadge messages={messages} state={provider.riskLevel} /></td>
                     <td><StatusBadge messages={messages} state={provider.healthStatus} /></td>
                     <td><StatusBadge messages={messages} state={provider.canonicalFreshness} /></td>
@@ -500,7 +503,7 @@ export function ServiceDetail({
         </InfoPanel>
         <InfoPanel title={messages.services.dataConfidence}>
           <KeyValue label={messages.services.liveGranularity} value={labelFor(messages, provider.liveGranularity)} />
-          <KeyValue label={messages.services.confidence} value={provider.liveConfidence} />
+          <KeyValue label={messages.services.confidence} value={labelFor(messages, provider.liveConfidence)} />
           <KeyValue label={messages.dashboard.canonicalCoverage} value={dashboard.summary.canonicalCoverageDate ?? labelFor(messages, "missing")} />
         </InfoPanel>
       </div>
@@ -624,7 +627,7 @@ function LocalAiCliServiceDetail({
         </InfoPanel>
         <InfoPanel title={messages.services.dataConfidence}>
           <KeyValue label={messages.services.liveGranularity} value={labelFor(messages, provider.liveGranularity)} />
-          <KeyValue label={messages.services.confidence} value={provider.liveConfidence} />
+          <KeyValue label={messages.services.confidence} value={labelFor(messages, provider.liveConfidence)} />
           <KeyValue label={messages.services.latestLiveCheck} value={formatOptionalDate(provider.latestLiveCheck, locale, dashboard.timezone, messages)} />
           <KeyValue label={messages.settings.credentialSource} value={labelFor(messages, provider.connectionState)} />
         </InfoPanel>
@@ -833,10 +836,7 @@ function TodayLiveDisplayTables({
               ) : (
                 amountRows.map((provider) => (
                   <tr key={rowKey(provider)}>
-                    <td>
-                      <strong>{provider.displayName}</strong>
-                      <div className="muted">{rowSubLabel(provider)}</div>
-                    </td>
+                    <td>{serviceNameCell(provider, rowSubLabel(provider))}</td>
                     <td>
                       {amountTodayLiveLabel(provider, locale, messages)}
                       <div className="badge-row">
@@ -849,7 +849,7 @@ function TodayLiveDisplayTables({
                     <td><StatusBadge messages={messages} state={provider.liveFreshness} /></td>
                     <td>{labelFor(messages, provider.liveGranularity)}</td>
                     <td>{formatOptionalDate(provider.latestLiveCheck, locale, dashboard.timezone, messages)}</td>
-                    <td>{provider.liveConfidence}</td>
+                    <td>{labelFor(messages, provider.liveConfidence)}</td>
                     <td><ServiceRemediationSummary locale={locale} service={provider} /></td>
                   </tr>
                 ))
@@ -884,15 +884,12 @@ function TodayLiveDisplayTables({
               ) : (
                 usageRows.map((provider) => (
                   <tr key={rowKey(provider)}>
-                    <td>
-                      <strong>{provider.displayName}</strong>
-                      <div className="muted">{rowSubLabel(provider)}</div>
-                    </td>
+                    <td>{serviceNameCell(provider, rowSubLabel(provider))}</td>
                     <td>{rowFiveHourUsageLabel(provider, locale, messages)}</td>
                     <td>{rowWeeklyUsageLabel(provider, locale, messages)}</td>
                     <td>{renderUsageSummary(provider.currentUsageSummary, locale, messages, dashboardMetricKeysForRow(provider, dashboard))}</td>
                     <td>{formatOptionalDate(provider.latestLiveCheck, locale, dashboard.timezone, messages)}</td>
-                    <td>{provider.liveConfidence}</td>
+                    <td>{labelFor(messages, provider.liveConfidence)}</td>
                     <td><ServiceRemediationSummary locale={locale} service={provider} /></td>
                   </tr>
                 ))
@@ -946,10 +943,7 @@ function TodayLiveRail({
           ) : (
             liveRows.map((row) => (
               <div className="rail-row" key={rowKey(row)}>
-                <div>
-                  <strong>{row.displayName}</strong>
-                  <div className="metric-meta">{rowSubLabel(row)}</div>
-                </div>
+                {serviceNameCell(row, rowSubLabel(row))}
                 <StatusBadge messages={messages} state={row.liveFreshness} />
               </div>
             ))
@@ -1069,10 +1063,7 @@ function ServicesRail({ dashboard, messages }: { dashboard: OperationsDashboard;
         <div className="rail-list">
           {dashboard.visibleProviders.slice(0, 6).map((provider) => (
             <div className="rail-row" key={provider.providerKey}>
-              <div>
-                <strong>{provider.displayName}</strong>
-                <div className="metric-meta">{provider.providerKey}</div>
-              </div>
+              {serviceNameCell(provider, provider.providerKey)}
               <StatusBadge messages={messages} state={provider.riskLevel} />
             </div>
           ))}
@@ -1473,7 +1464,7 @@ function DashboardAmountServicesTable({
                     <td>
                       <div className="table-progress-cell">
                         <span>{ratio}%</span>
-                        <ProgressBar value={ratio} state="low" />
+                        <ProgressBar value={ratio} state="neutral" />
                       </div>
                     </td>
                     <td><ServiceRemediationSummary locale={locale} service={provider} /></td>
@@ -1548,7 +1539,7 @@ function DashboardUsageServicesTable({
                   <td>{rowWeeklyUsageLabel(provider, locale, messages)}</td>
                   <td>{renderUsageSummary(provider.currentUsageSummary, locale, messages, dashboardMetricKeysForRow(provider, dashboard))}</td>
                   <td>{formatOptionalDate(provider.latestLiveCheck, locale, dashboard.timezone, messages)}</td>
-                  <td>{provider.liveConfidence}</td>
+                  <td>{labelFor(messages, provider.liveConfidence)}</td>
                   <td><ServiceRemediationSummary locale={locale} service={provider} /></td>
                   <td className="table-action-cell">
                     <div className="table-action-buttons">
@@ -1709,7 +1700,7 @@ function ProviderUsageSummaryTable({
                   <td>{renderUsageSummary(provider.currentUsageSummary, locale, messages, dashboardMetricKeysForRow(provider, dashboard))}</td>
                   <td><StatusBadge messages={messages} state={provider.liveFreshness} /></td>
                   <td>{formatOptionalDate(provider.latestLiveCheck, locale, dashboard.timezone, messages)}</td>
-                  <td>{provider.liveConfidence}</td>
+                  <td>{labelFor(messages, provider.liveConfidence)}</td>
                   <td><StatusBadge messages={messages} state={provider.healthStatus} /></td>
                   <td><ServiceRemediationSummary locale={locale} service={provider} /></td>
                 </tr>
@@ -1749,10 +1740,7 @@ function DashboardInsightPanels({
             <div className="insight-list">
               {liveRows.map((provider) => (
                 <div className="insight-row" key={provider.providerKey}>
-                  <div>
-                    <strong>{provider.displayName}</strong>
-                    <div className="metric-meta">{provider.liveConfidence}</div>
-                  </div>
+                  {serviceNameCell(provider, labelFor(messages, provider.liveConfidence))}
                   <div className="insight-value">
                     {rowTodayLiveLabel(provider, locale, messages)}
                   </div>
@@ -1940,34 +1928,31 @@ function emptyGroupLabel(title: string, totalRows: number, messages: Messages): 
   return totalRows === 0 ? messages.empty.noProviders : `${title}: 0`;
 }
 
-function serviceNameCell(row: OperationsRow): ReactNode {
+function serviceNameCell(row: OperationsRow, subLabel?: string, title: ReactNode = <strong>{row.displayName}</strong>): ReactNode {
   return (
     <div className="service-name-cell">
-      <ProviderIcon
-        className={`provider-swatch provider-swatch-${row.providerKey}`}
-        providerKey={row.providerKey}
-      />
-      <strong>{row.displayName}</strong>
+      <ProviderIcon className="provider-swatch" providerKey={row.providerKey} />
+      <div>
+        {title}
+        {subLabel === undefined ? null : <div className="muted">{subLabel}</div>}
+      </div>
     </div>
   );
 }
 
 function summaryServiceNameCell(row: OperationsRow, locale: Locale, serviceLinks: boolean): ReactNode {
-  return (
-    <>
-      <span className="summary-service-title-line">
-        {serviceLinks ? (
-          <Link href={`/${locale}/services/${row.providerKey}`}>
-            <strong>{row.displayName}</strong>
-          </Link>
-        ) : (
+  return serviceNameCell(row, rowSubLabel(row), (
+    <span className="summary-service-title-line">
+      {serviceLinks ? (
+        <Link href={`/${locale}/services/${row.providerKey}`}>
           <strong>{row.displayName}</strong>
-        )}
-        <ProviderSourceLink provider={row} />
-      </span>
-      <div className="muted">{rowSubLabel(row)}</div>
-    </>
-  );
+        </Link>
+      ) : (
+        <strong>{row.displayName}</strong>
+      )}
+      <ProviderSourceLink provider={row} />
+    </span>
+  ));
 }
 
 function ServiceDetailLink({
@@ -2092,7 +2077,7 @@ function DashboardMeta({
             <RefreshPageButton label={messages.dashboard.refresh} />
           </div>
           <span>{exchangeRateLabel(dashboard, locale)}</span>
-          <span>{messages.app.generated}: {dashboard.generatedAt}</span>
+          <span>{messages.app.generated}: {formatOptionalDate(dashboard.generatedAt, locale, dashboard.timezone, messages)}</span>
         </>
       }
     />
@@ -2156,6 +2141,14 @@ function ProgressBar({ value, state }: { value: number; state: string }) {
 }
 
 function progressThresholdsForState(state: string): { warningAtPercent: number; criticalAtPercent: number } {
+  // Coverage bars fill up when all is well, so a full bar must not look like an alarm.
+  if (state === "neutral") {
+    return {
+      warningAtPercent: 101,
+      criticalAtPercent: 101,
+    };
+  }
+
   if (state === "critical" || state === "high") {
     return {
       warningAtPercent: 0,

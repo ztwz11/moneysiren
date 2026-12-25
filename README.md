@@ -580,7 +580,7 @@ docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provid
 docker compose up moneysiren
 ```
 
-Compose stores SQLite data in the `moneysiren_data` volume at `/data/moneysiren.sqlite` and exposes the dashboard on `http://localhost:3000`.
+Compose stores SQLite data in the `moneysiren_data` volume at `/data/moneysiren.sqlite` and exposes the dashboard on `http://localhost:3000`. The port is published on `127.0.0.1` only, because the dashboard has no login.
 
 The Compose environment includes fake fixture paths, so fixture connector review can run without secrets:
 
@@ -590,6 +590,8 @@ docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provid
 docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provider supabase
 docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provider cloudflare
 ```
+
+These fixtures use fixed 2026 dates. Cost totals cover the current month only, so older fixture periods are stored but show as `0` in the dashboard. The `mock` provider always reports the current month.
 
 For a Docker build dry validation:
 

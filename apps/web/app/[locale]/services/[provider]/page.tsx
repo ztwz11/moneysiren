@@ -40,6 +40,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   return (
     <>
       <PageHeader
+        providerKey={selectedProvider.providerKey}
         title={selectedProvider.displayName}
         subtitle={localCliProvider
           ? messages.services.localCliUsageNote
@@ -47,7 +48,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         meta={
           <div className="header-control-row">
             <ProviderSourceLink provider={selectedProvider} variant="button" />
-            <LiveRefreshButton className="ghost-button header-control" label={messages.dashboard.refresh} />
+            <LiveRefreshButton
+              className="ghost-button header-control"
+              errorLabel={messages.dashboard.refreshFailed}
+              label={messages.dashboard.refresh}
+            />
           </div>
         }
       />

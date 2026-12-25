@@ -1322,4 +1322,53 @@ describe("local tool status", () => {
     expect(serialized).not.toContain(homeDir);
     expect(serialized).not.toContain("rollout-history.jsonl");
   });
+
+  it("counts a Claude message once when its usage is repeated on several lines or files", async () => {
+    const homeDir = await mkdtemp(join(tmpdir(), "moneysiren-claude-repeats-"));
+    const projectDir = join(homeDir, ".claude", "projects", "fake-project");
+    const now = new Date("2026-07-13T00:00:00.000Z");
+    const line = (id: string, outputTokens: number, content: unknown[]) => JSON.stringify({
+      timestamp: "2026-07-12T23:00:00.000Z",
+      type: "assistant",
+      requestId: `request-${id}`,
+      sessionId: "fake-session",
+      message: { id, content, usage: { input_tokens: 100, output_tokens: outputTokens } },
+    });
+    const repeated = [
+      line("message-1", 1, [{ type: "text", text: "fake" }]),
+      line("message-1", 10, [{ type: "tool_use", name: "fake-a" }]),
+      line("message-1", 10, [{ type: "tool_use", name: "fake-b" }]),
+    ];
+    await mkdir(projectDir, { recursive: true });
+    await writeFile(join(projectDir, "first.jsonl"), [...repeated, line("message-2", 20, [])].join("\n"), "utf8");
+    await writeFile(join(projectDir, "resumed.jsonl"), repeated.join("\n"), "utf8");
+    await utimes(join(projectDir, "first.jsonl"), now, now);
+    await utimes(join(projectDir, "resumed.jsonl"), now, now);
+
+    const [bucket] = await readLocalAiUsageDaily({
+      homeDir,
+      now: () => now,
+      timezone: "UTC",
+      historyDays: 10,
+    });
+    const status = await readLocalAiCliStatus({
+      env: {},
+      homeDir,
+      now: () => now,
+      providerKeys: ["claude-cli"],
+      runCommand: async () => ({ stdout: "", stderr: "" }),
+    });
+    const usage = status.providers[0]?.usage;
+
+    expect(bucket).toMatchObject({
+      activityCount: 2,
+      turnCount: 2,
+      toolCallCount: 2,
+      inputTokens: 200,
+      outputTokens: 30,
+      totalTokens: 230,
+    });
+    expect(usage).toMatchObject({ inputTokens: 200, outputTokens: 30, totalTokens: 230, toolCallCount: 2 });
+    expect(usage?.statusLine).toMatchObject({ fiveHourUsedTokens: 230, weeklyUsedTokens: 230 });
+  });
 });

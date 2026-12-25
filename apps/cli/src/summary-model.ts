@@ -6,6 +6,7 @@ import {
   type LocalServiceHealthSnapshotRecord,
   type LocalStore,
 } from "../../../packages/db/src/index.js";
+import { isCurrentMonthPeriod, systemTimezone } from "../../../packages/view-model/src/billing-period.js";
 import type { CliExecutionContext } from "./cli.js";
 import { loadCliConfig, resolveDbPath } from "./commands/shared.js";
 
@@ -60,7 +61,8 @@ interface CurrencyTotal {
 export async function readSanitizedSummary(context: CliExecutionContext): Promise<SanitizedSummary> {
   const config = loadCliConfig(context.env);
   const dbPath = resolveDbPath(context.cwd, config.dbPath);
-  const generatedAt = context.now().toISOString();
+  const now = context.now();
+  const generatedAt = now.toISOString();
 
   if (!await pathExists(dbPath)) {
     return {
@@ -124,7 +126,9 @@ export async function readSanitizedSummary(context: CliExecutionContext): Promis
     providerCount: providers.length,
     providers,
     totals: {
-      estimatedAmountMinorByCurrency: summarizeCurrencyTotals(store.costEstimates),
+      estimatedAmountMinorByCurrency: summarizeCurrencyTotals(
+        store.costEstimates.filter((estimate) => isCurrentMonthPeriod(estimate, { now, timezone: systemTimezone() })),
+      ),
       alertCount: store.alerts.length,
       health: summarizeProviderHealth(providers.map((provider) => provider.health)),
     },

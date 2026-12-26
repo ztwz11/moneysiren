@@ -481,6 +481,30 @@ function providerHints(providerKey: string, locale: ServiceRemediationLocale): s
         ];
   }
 
+  if (providerKey === "higgsfield") {
+    return isKo
+      ? ["HF_API_KEY_ID와 HF_API_KEY_SECRET이 모두 설정됐는지 확인하세요."]
+      : ["Confirm both HF_API_KEY_ID and HF_API_KEY_SECRET are configured."];
+  }
+
+  if (providerKey === "openrouter") {
+    return isKo
+      ? ["OPENROUTER_MANAGEMENT_KEY가 활동 읽기(activity:read) 권한이 있는 관리 키인지 확인하세요. 일반 API 키로는 조회할 수 없습니다."]
+      : ["Confirm OPENROUTER_MANAGEMENT_KEY is a management key with activity:read. A normal API key does not work."];
+  }
+
+  if (providerKey === "xai") {
+    return isKo
+      ? [
+          "XAI_MANAGEMENT_KEY와 XAI_TEAM_ID가 모두 설정됐는지 확인하세요. 일반 API 키로는 조회할 수 없습니다.",
+          "관리 키에 사용량 읽기 권한이 있는지, IP 제한에 걸리지 않는지 xAI 콘솔에서 확인하세요.",
+        ]
+      : [
+          "Confirm both XAI_MANAGEMENT_KEY and XAI_TEAM_ID are configured. A normal API key does not work.",
+          "Check the management key's usage permission and IP restrictions in the xAI console.",
+        ];
+  }
+
   if (providerKey === "gcp") {
     return isKo
       ? [

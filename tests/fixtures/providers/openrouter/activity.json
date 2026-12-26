@@ -1,0 +1,46 @@
+{
+  "data": [
+    {
+      "date": "2026-05-31",
+      "model": "fake/chat-large",
+      "model_permaslug": "fake/chat-large-2026-01-01",
+      "endpoint_id": "FAKE_OPENROUTER_ENDPOINT",
+      "provider_name": "Fake Provider",
+      "usage": 9.5,
+      "byok_usage_inference": 0,
+      "requests": 40,
+      "prompt_tokens": 50000,
+      "completion_tokens": 12500,
+      "reasoning_tokens": 2500,
+      "cached_tokens": 0
+    },
+    {
+      "date": "2026-06-01",
+      "model": "fake/chat-large",
+      "model_permaslug": "fake/chat-large-2026-01-01",
+      "endpoint_id": "FAKE_OPENROUTER_ENDPOINT",
+      "provider_name": "Fake Provider",
+      "usage": 1.255,
+      "byok_usage_inference": 7.5,
+      "requests": 5,
+      "prompt_tokens": 5000,
+      "completion_tokens": 1250,
+      "reasoning_tokens": 250,
+      "cached_tokens": 0
+    },
+    {
+      "date": "2026-06-01",
+      "model": "fake/chat-mini",
+      "model_permaslug": "fake/chat-mini-2026-01-01",
+      "endpoint_id": "FAKE_OPENROUTER_ENDPOINT",
+      "provider_name": "Fake Provider",
+      "usage": 5e-7,
+      "byok_usage_inference": 0,
+      "requests": 1,
+      "prompt_tokens": 5,
+      "completion_tokens": 1,
+      "reasoning_tokens": 0,
+      "cached_tokens": 0
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SlackReportTransportRequest } from "../../../packages/report/src/slack.js";
 import { CLI_VERSION, runCli } from "./cli.js";
 import type { CliDesktopRuntimeAdapter } from "./desktop-runtime.js";
@@ -1550,6 +1550,70 @@ describe("MoneySiren CLI", () => {
     expect(result.stderr.join("\n")).toContain("MONEYSIREN_CLOUDFLARE_FIXTURE");
     expect(await fileExists(join(cwd, ".env"))).toBe(false);
     expect(await fileExists(join(cwd, ".moneysiren", "moneysiren.sqlite"))).toBe(false);
+  });
+
+  it.each([
+    ["higgsfield", ["HF_API_KEY_SECRET", "HF_API_KEY_ID"], "MONEYSIREN_HIGGSFIELD_FIXTURE"],
+    ["openrouter", ["OPENROUTER_MANAGEMENT_KEY"], "MONEYSIREN_OPENROUTER_FIXTURE"],
+    ["xai", ["XAI_MANAGEMENT_KEY", "XAI_TEAM_ID"], "MONEYSIREN_XAI_FIXTURE"],
+  ])("names the missing keys when %s sync is not configured", async (provider, keys, fixtureKey) => {
+    const cwd = await mkdtemp(join(tmpdir(), "moneysiren-cli-"));
+    const result = await runCli(["sync", "--provider", provider], testContext(cwd));
+
+    expect(result.exitCode).toBe(1);
+    for (const key of [...keys, fixtureKey]) {
+      expect(result.stderr.join("\n")).toContain(key);
+    }
+    expect(await fileExists(join(cwd, ".moneysiren", "moneysiren.sqlite"))).toBe(false);
+  });
+
+  it.each([
+    ["higgsfield", "MONEYSIREN_HIGGSFIELD_FIXTURE", "higgsfield/usage.json", 1130],
+    ["openrouter", "MONEYSIREN_OPENROUTER_FIXTURE", "openrouter/activity.json", 1076],
+    ["xai", "MONEYSIREN_XAI_FIXTURE", "xai/usage.json", 332],
+  ])("syncs %s daily costs from fixture mode without raw provider fields", async (provider, envKey, file, cents) => {
+    const cwd = await mkdtemp(join(tmpdir(), "moneysiren-cli-"));
+    const result = await runCli(["sync", "--provider", provider], testContext(cwd, {
+      [envKey]: join(dirname(CLOUDFLARE_FIXTURE_PATH), "..", file),
+    }));
+    const dbPath = join(cwd, ".moneysiren", "moneysiren.sqlite");
+    const [total] = querySqlite<{ cents: number }>(dbPath, "SELECT sum(amount_minor) AS cents FROM billing_snapshots;");
+    const persisted = dumpPersistedProviderDataText(dbPath);
+
+    expect(result.exitCode).toBe(0);
+    expect(total?.cents).toBe(cents);
+    expect(persisted).not.toMatch(/FAKE_|auth_method|endpoint_id/);
+    expect(persisted).not.toMatch(FORBIDDEN_PERSISTED_PROVIDER_DATA_PATTERN);
+  });
+
+  it("warns about a broad xAI management key and never stores it", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "moneysiren-cli-"));
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      urls.push(url);
+      return Response.json(url.endsWith("/usage")
+        ? { timeSeries: [], limitReached: false }
+        : { acls: ["team-token:endpoint:*"] });
+    });
+
+    try {
+      const result = await runCli(["sync", "--provider", "xai"], testContext(cwd, {
+        XAI_MANAGEMENT_KEY: "fake-xai-management-key",
+        XAI_TEAM_ID: "fake-xai-team",
+      }));
+      const output = [...result.stdout, ...result.stderr].join("\n");
+      const persisted = dumpPersistedProviderDataText(join(cwd, ".moneysiren", "moneysiren.sqlite"));
+
+      expect(result.exitCode).toBe(0);
+      expect(urls).toEqual([
+        "https://management-api.x.ai/v1/billing/teams/fake-xai-team/usage",
+        "https://management-api.x.ai/auth/management-keys/validation",
+      ]);
+      expect(output).toContain("can do more than read usage");
+      expect(output + persisted).not.toMatch(/fake-xai-management-key|fake-xai-team/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("syncs live read-only client paths without fixture env or persisted credentials", async () => {

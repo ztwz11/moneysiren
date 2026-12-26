@@ -30,6 +30,9 @@ export function renderHomeScreen(input: { version: string; theme: Theme }): stri
     `  ${theme.command("/sync openai")}          Sync OpenAI usage/cost snapshots`,
     `  ${theme.command("/sync supabase")}        Sync Supabase usage/health snapshots`,
     `  ${theme.command("/sync cloudflare")}      Sync Cloudflare billing/usage snapshots`,
+    `  ${theme.command("/sync higgsfield")}      Sync Higgsfield estimated costs`,
+    `  ${theme.command("/sync openrouter")}      Sync OpenRouter costs through yesterday`,
+    `  ${theme.command("/sync xai")}             Sync xAI costs`,
     `  ${theme.command("/report ko")}            Render the Korean daily report`,
     `  ${theme.command("/quit")}                 Exit the slash prompt`,
     "",
@@ -95,7 +98,7 @@ Usage:
   moneysiren theme preview
   moneysiren theme image-prompt
   moneysiren theme image-generate [--out <png> --theme-out <json> --model <model>]
-  moneysiren sync --provider <mock|aws|openai|supabase|cloudflare>
+  moneysiren sync --provider <mock|aws|openai|supabase|cloudflare|higgsfield|openrouter|xai>
   moneysiren summary --json
   moneysiren notify once --dry-run
   moneysiren notify prefs list
@@ -120,7 +123,7 @@ Slash commands:
   moneysiren /notify prefs
   moneysiren /desktop status
   moneysiren /theme <preview|image-prompt|image-generate>
-  moneysiren /sync <mock|aws|openai|supabase|cloudflare>
+  moneysiren /sync <mock|aws|openai|supabase|cloudflare|higgsfield|openrouter|xai>
   moneysiren /report ko
   moneysiren /quit
 `;

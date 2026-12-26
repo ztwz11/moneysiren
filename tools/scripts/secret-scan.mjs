@@ -30,6 +30,10 @@ const SECRET_PATTERNS = [
     pattern: /(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{8,}/g,
   },
   {
+    name: "xAI key",
+    pattern: /xai-(?:token-)?[A-Za-z0-9]{20,}/g,
+  },
+  {
     name: "GitHub token",
     pattern: /(?:gh[pousr]_[A-Za-z0-9_]{30,}|github_pat_[A-Za-z0-9_]{20,})/g,
   },

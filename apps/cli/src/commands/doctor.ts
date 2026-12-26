@@ -17,7 +17,15 @@ import {
 } from "../release-installer.js";
 import { loadCliConfig } from "./shared.js";
 
-const PROVIDER_ORDER: readonly ConfiguredProvider[] = ["aws", "openai", "supabase", "cloudflare"];
+const PROVIDER_ORDER: readonly ConfiguredProvider[] = [
+  "aws",
+  "openai",
+  "supabase",
+  "cloudflare",
+  "higgsfield",
+  "openrouter",
+  "xai",
+];
 const DASHBOARD_PORT = 3000;
 const MIN_NODE_VERSION = {
   major: 22,

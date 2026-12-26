@@ -3,7 +3,14 @@
 import { ExternalLink, Gauge, RefreshCw, Terminal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
-import { connectAndSyncOpenAi } from "../lib/local-client";
+import {
+  AI_COST_KEY_FIELDS,
+  isAiCostProvider,
+  type AiCostProvider,
+} from "../../../packages/connectors/ai-costs/src/keys";
+import type { AiCostFirstSyncResult } from "../lib/ai-cost-first-sync";
+import type { Messages } from "../lib/i18n";
+import { connectAndSyncAiCosts, connectAndSyncOpenAi } from "../lib/local-client";
 import {
   interpretOpenAiFirstSyncResult,
   interpretOpenAiFirstSyncTransportFailure,
@@ -31,6 +38,7 @@ interface CredentialControlLabels {
   openAiFirstSyncSaveError: string;
   openAiFirstSyncUnknown: string;
   retryFirstSync: string;
+  aiCost: Messages["settings"]["aiCost"];
   removeCredential: string;
   startOAuth: string;
   toolLoadingTitle: string;
@@ -235,6 +243,8 @@ export function CredentialControls({
   const [isPending, startTransition] = useTransition();
   const [credentialSecret, setCredentialSecret] = useState("");
   const [accountIds, setAccountIds] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const [keyWarnings, setKeyWarnings] = useState<readonly string[]>([]);
   const [savingCredential, setSavingCredential] = useState(false);
 
   if (providerKey === "aws") {
@@ -248,6 +258,10 @@ export function CredentialControls({
   if (isLocalAiCliProvider(providerKey)) {
     return <LocalCliSetupPanel labels={labels} providerKey={providerKey} />;
   }
+
+  const aiCostProvider = isAiCostProvider(providerKey) ? providerKey : null;
+  const identifierKey = aiCostProvider === null ? undefined : AI_COST_KEY_FIELDS[aiCostProvider].identifier;
+  const syncsOnSave = providerKey === "openai" || aiCostProvider !== null;
 
   return (
     <div className="credential-panel">
@@ -333,17 +347,30 @@ export function CredentialControls({
                 />
               </label>
             ) : null}
+            {identifierKey === undefined || aiCostProvider === null || aiCostProvider === "openrouter" ? null : (
+              <label className="credential-field">
+                <span className="metric-label">{labels.aiCost.identifierLabels[aiCostProvider]}</span>
+                <input
+                  autoComplete="off"
+                  className="credential-input"
+                  onChange={(event) => setIdentifier(event.currentTarget.value)}
+                  placeholder={identifierKey}
+                  type="text"
+                  value={identifier}
+                />
+              </label>
+            )}
           </div>
           <div className="credential-actions">
             <button
               aria-busy={savingCredential}
               className="primary-button"
-              disabled={savingCredential || credentialSecret.trim().length < 8 || (providerKey === "cloudflare" && accountIds.trim().length < 8)}
+              disabled={savingCredential || credentialSecret.trim().length < 8 || (providerKey === "cloudflare" && accountIds.trim().length < 8) || (identifierKey !== undefined && identifier.trim().length === 0)}
               type="submit"
             >
-              {savingCredential && providerKey === "openai"
+              {savingCredential && syncsOnSave
                 ? labels.openAiFirstSyncRunning
-                : providerKey === "openai"
+                : syncsOnSave
                   ? labels.saveCredentialAndSync
                   : labels.saveCredential}
             </button>
@@ -360,15 +387,18 @@ export function CredentialControls({
         {providerKey === "openai" ? (
           <p className="credential-hint">{labels.openAiAdminKeyHint}</p>
         ) : null}
+        {aiCostProvider === null ? null : (
+          <p className="credential-hint credential-key-hint">{labels.aiCost.hints[aiCostProvider]}</p>
+        )}
         {success === null ? null : <p className="credential-success" role="status">{success}</p>}
         {warning === null ? null : (
           <div className="credential-warning" role="status">
             <span>{warning}</span>
-            {providerKey === "openai" && canRetryFirstSync ? (
+            {syncsOnSave && canRetryFirstSync ? (
               <button
                 className="ghost-button"
                 disabled={savingCredential}
-                onClick={() => void retryOpenAiFirstSync()}
+                onClick={() => void retryFirstSync()}
                 type="button"
               >
                 {savingCredential ? labels.openAiFirstSyncRunning : labels.retryFirstSync}
@@ -376,6 +406,11 @@ export function CredentialControls({
             ) : null}
           </div>
         )}
+        {keyWarnings.map((message) => (
+          <div className="credential-warning" key={message} role="status">
+            <span>{message}</span>
+          </div>
+        ))}
         {error === null ? null : <p className="credential-error" role="alert">{error}</p>}
       </div>
     </div>
@@ -386,14 +421,15 @@ export function CredentialControls({
     setError(null);
     setSuccess(null);
     setWarning(null);
+    setKeyWarnings([]);
     setCanRetryFirstSync(false);
 
     await withAppLoading(labels.toolLoadingPreparingView, async () => {
       setSavingCredential(true);
 
       try {
-        if (providerKey === "openai") {
-          await performOpenAiFirstSync(credentialSecret);
+        if (syncsOnSave) {
+          await performFirstSync(credentialSecret);
           return;
         }
 
@@ -417,8 +453,8 @@ export function CredentialControls({
 
         window.location.reload();
       } catch (caught) {
-        if (providerKey === "openai") {
-          applyOpenAiTransportFailure(false);
+        if (syncsOnSave) {
+          applyTransportFailure(false);
         } else {
           setError(caught instanceof Error ? caught.message : labels.credentialSaveError);
         }
@@ -428,7 +464,7 @@ export function CredentialControls({
     });
   }
 
-  async function retryOpenAiFirstSync(): Promise<void> {
+  async function retryFirstSync(): Promise<void> {
     setError(null);
     setSuccess(null);
 
@@ -436,17 +472,26 @@ export function CredentialControls({
       setSavingCredential(true);
 
       try {
-        await performOpenAiFirstSync();
+        await performFirstSync();
       } catch {
-        applyOpenAiTransportFailure(true);
+        applyTransportFailure(true);
       } finally {
         setSavingCredential(false);
       }
     });
   }
 
-  async function performOpenAiFirstSync(adminKey?: string): Promise<void> {
-    const result = await connectAndSyncOpenAi(adminKey);
+  async function performFirstSync(secret?: string): Promise<void> {
+    const syncLabels = aiCostProvider === null
+      ? {
+          success: labels.openAiFirstSyncSuccess,
+          validationError: labels.openAiFirstSyncValidationError,
+          saveError: labels.openAiFirstSyncSaveError,
+        }
+      : labels.aiCost;
+    const result = aiCostProvider === null
+      ? await connectAndSyncOpenAi(secret)
+      : await syncAiCosts(aiCostProvider, secret);
     const outcome = interpretOpenAiFirstSyncResult(result);
 
     if (outcome.clearSecret) {
@@ -461,7 +506,7 @@ export function CredentialControls({
 
     if (outcome.kind === "success") {
       setWarning(null);
-      setSuccess(labels.openAiFirstSyncSuccess);
+      setSuccess(syncLabels.success);
       return;
     }
 
@@ -473,12 +518,28 @@ export function CredentialControls({
     setWarning(null);
     setError(
       outcome.kind === "validation_error"
-        ? labels.openAiFirstSyncValidationError
-        : labels.openAiFirstSyncSaveError,
+        ? syncLabels.validationError
+        : syncLabels.saveError,
     );
   }
 
-  function applyOpenAiTransportFailure(retryingSavedCredential: boolean): void {
+  async function syncAiCosts(provider: AiCostProvider, secret?: string): Promise<AiCostFirstSyncResult> {
+    const result = await connectAndSyncAiCosts(
+      provider,
+      secret === undefined
+        ? undefined
+        : { secret, ...(identifierKey === undefined ? {} : { identifier }) },
+    );
+
+    // A retry reuses the saved key, so what was already said about storing it still holds.
+    if (secret !== undefined) {
+      setKeyWarnings(result.credentialSaved ? result.warnings.map((code) => labels.aiCost.warnings[code]) : []);
+    }
+
+    return result;
+  }
+
+  function applyTransportFailure(retryingSavedCredential: boolean): void {
     const outcome = interpretOpenAiFirstSyncTransportFailure(retryingSavedCredential);
 
     setWarning(labels.openAiFirstSyncUnknown);
@@ -720,6 +781,10 @@ function credentialPlaceholder(providerKey: ProviderKey, labels: CredentialContr
 
   if (providerKey === "cloudflare") {
     return "CLOUDFLARE_API_TOKEN";
+  }
+
+  if (isAiCostProvider(providerKey)) {
+    return AI_COST_KEY_FIELDS[providerKey].secret;
   }
 
   return labels.credentialSecret;

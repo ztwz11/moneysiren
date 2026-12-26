@@ -1,5 +1,7 @@
 "use client";
 
+import type { AiCostProvider } from "../../../packages/connectors/ai-costs/src/keys";
+import type { AiCostFirstSyncResult } from "./ai-cost-first-sync";
 import type { OpenAiFirstSyncResult } from "./openai-first-sync";
 
 export type LocalRefreshScope = "hud" | "local_ai" | "all";
@@ -62,6 +64,30 @@ export async function connectAndSyncOpenAi(adminKey?: string): Promise<OpenAiFir
   }
 
   return payload;
+}
+
+export async function connectAndSyncAiCosts(
+  provider: AiCostProvider,
+  key?: { secret: string; identifier?: string },
+): Promise<AiCostFirstSyncResult> {
+  const session = await createLocalDashboardSession();
+  const response = await fetch("/api/local/ai-cost-first-sync", {
+    body: JSON.stringify({ provider, ...key }),
+    cache: "no-store",
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      "X-MoneySiren-CSRF": session.csrfToken,
+    },
+    method: "POST",
+  });
+  const payload = await readJson(response);
+
+  if (!isRecord(payload) || payload.providerKey !== provider || !Array.isArray(payload.warnings)) {
+    throw new Error(`Cost sync failed with status ${response.status}.`);
+  }
+
+  return payload as unknown as AiCostFirstSyncResult;
 }
 
 export async function stopLocalWebRuntime(): Promise<unknown> {

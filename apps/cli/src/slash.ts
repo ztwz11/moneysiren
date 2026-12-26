@@ -12,7 +12,7 @@ type SlashDispatch =
       usage?: string;
     };
 
-const SUPPORTED_SYNC_PROVIDERS = ["mock", "aws", "openai", "supabase", "cloudflare"] as const;
+const SUPPORTED_SYNC_PROVIDERS = ["mock", "aws", "openai", "supabase", "cloudflare", "higgsfield", "openrouter", "xai"] as const;
 type SupportedSyncProvider = (typeof SUPPORTED_SYNC_PROVIDERS)[number];
 
 export function parseSlashInput(input: string): readonly string[] {
@@ -199,7 +199,7 @@ function resolveSyncSlash(rest: readonly string[]): SlashDispatch {
   const [provider, ...extra] = rest;
 
   if (provider === undefined || extra.length > 0 || !isSupportedSyncProvider(provider)) {
-    return invalidUsage("/sync", "Usage: moneysiren /sync <mock|aws|openai|supabase|cloudflare>");
+    return invalidUsage("/sync", "Usage: moneysiren /sync <mock|aws|openai|supabase|cloudflare|higgsfield|openrouter|xai>");
   }
 
   return {

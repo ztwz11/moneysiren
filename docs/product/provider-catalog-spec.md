@@ -59,6 +59,9 @@ Available in this implementation:
 - OpenAI
 - Supabase
 - Cloudflare
+- Higgsfield
+- OpenRouter
+- xAI (Grok)
 
 Shown as planned or research only:
 
@@ -67,9 +70,7 @@ Shown as planned or research only:
 - Oracle Cloud
 - Anthropic Claude
 - Google Gemini / Vertex AI
-- OpenRouter
 - DeepSeek
-- xAI (Grok)
 - Cursor
 - Vercel
 - GitHub Actions
@@ -90,7 +91,6 @@ Shown as planned or research only:
 - Luma
 - Kling AI
 - fal
-- Higgsfield
 - HeyGen
 - PixVerse
 - Vidu
@@ -100,7 +100,7 @@ Shown as planned or research only:
 - Recraft
 - Hyper3D Rodin
 
-No new provider connector is implemented in this web UI slice.
+Planned and research entries have no connector and collect nothing.
 
 ## Connections
 
@@ -206,6 +206,13 @@ Cloudflare:
 - provide permission guidance.
 - validate billing/usage read-only access.
 - treat account ids as sensitive and avoid raw display.
+
+Higgsfield, OpenRouter, xAI:
+
+- read this month's costs first, and save the key only when that read works.
+- warn when an xAI management key can do more than read usage, or when its access cannot be checked.
+- say so when the key lasts only until MoneySiren stops.
+- never redisplay the key.
 
 ## Access Protection
 

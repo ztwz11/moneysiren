@@ -1,4 +1,4 @@
-export type ProviderKind = "mock" | "aws" | "openai" | "supabase" | "cloudflare";
+export type ProviderKind = "mock" | "aws" | "openai" | "supabase" | "cloudflare" | "higgsfield" | "openrouter" | "xai";
 
 export type CollectionStatus = "ok" | "partial" | "error";
 

@@ -10,7 +10,7 @@ export const PROVIDER_ENV_KEYS = {
   oracle: ["OCI_CONFIG_FILE", "OCI_PROFILE"],
   anthropic: ["ANTHROPIC_ADMIN_KEY"],
   gemini: ["GEMINI_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT"],
-  openrouter: ["OPENROUTER_API_KEY"],
+  openrouter: ["OPENROUTER_MANAGEMENT_KEY"],
   deepseek: ["DEEPSEEK_API_KEY"],
   xai: ["XAI_MANAGEMENT_KEY", "XAI_TEAM_ID"],
   cursor: ["CURSOR_ADMIN_API_KEY"],

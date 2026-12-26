@@ -102,6 +102,7 @@ export interface Messages {
     cost: string;
     serviceCostBreakdown: string;
     serviceCostBreakdownNote: string;
+    modelCostBreakdownNote: string;
     serviceCostShare: string;
     serviceMetric: string;
     noServiceCosts: string;
@@ -270,6 +271,14 @@ export interface Messages {
     openAiFirstSyncSaveError: string;
     openAiFirstSyncUnknown: string;
     retryFirstSync: string;
+    aiCost: {
+      identifierLabels: { higgsfield: string; xai: string };
+      hints: { higgsfield: string; openrouter: string; xai: string };
+      success: string;
+      validationError: string;
+      saveError: string;
+      warnings: { key_broad: string; key_access_unknown: string; key_not_persisted: string };
+    };
     removeCredential: string;
     startOAuth: string;
     toolLoadingTitle: string;
@@ -485,6 +494,7 @@ const baseMessages = {
       cost: "Cost",
       serviceCostBreakdown: "Service cost breakdown",
       serviceCostBreakdownNote: "Latest AWS Cost Explorer service costs from the most recent canonical sync.",
+      modelCostBreakdownNote: "Estimated cost per model this month, from the most recent sync.",
       serviceCostShare: "Share",
       serviceMetric: "Metric",
       noServiceCosts: "No service-level cost rows are available yet.",
@@ -662,6 +672,22 @@ const baseMessages = {
       openAiFirstSyncSaveError: "OpenAI access was validated, but the credential could not be saved.",
       openAiFirstSyncUnknown: "MoneySiren could not confirm the result. Refresh the connection status or retry.",
       retryFirstSync: "Retry first sync",
+      aiCost: {
+        identifierLabels: { higgsfield: "API key ID", xai: "Team ID" },
+        hints: {
+          higgsfield: "Enter the key ID and secret from the Higgsfield API console. Costs are Higgsfield's own estimates and can lag.",
+          openrouter: "Create a management key that can only read activity (activity:read). A normal API key does not work. Costs run through yesterday (UTC).",
+          xai: "Create a management key in the xAI console, not a normal API key. Limit it to usage reads where the console allows it.",
+        },
+        success: "Costs were read, the key was saved, and this month's costs are in local history.",
+        validationError: "Costs could not be read with this key, so it was not saved. Check the key, its permissions, and your network.",
+        saveError: "Costs were read, but the key could not be saved.",
+        warnings: {
+          key_broad: "This management key can do more than read usage. For safety, replace it with a key limited to usage reads.",
+          key_access_unknown: "MoneySiren could not confirm what this management key is allowed to do. Check its permissions in the xAI console.",
+          key_not_persisted: "On this system the key is kept only until MoneySiren stops. To keep it, set it as an environment variable where you start MoneySiren.",
+        },
+      },
       removeCredential: "Remove local",
       startOAuth: "OAuth",
       toolLoadingTitle: "Loading local tools",
@@ -915,6 +941,7 @@ const baseMessages = {
       cost: "비용",
       serviceCostBreakdown: "서비스별 비용 상세",
       serviceCostBreakdownNote: "가장 최근 확정 sync의 AWS Cost Explorer 서비스별 비용입니다.",
+      modelCostBreakdownNote: "가장 최근 동기화에서 읽은 이번 달 모델별 추정 비용입니다.",
       serviceCostShare: "비중",
       serviceMetric: "지표",
       noServiceCosts: "아직 서비스별 비용 행이 없습니다.",
@@ -1092,6 +1119,22 @@ const baseMessages = {
       openAiFirstSyncSaveError: "OpenAI 읽기 권한은 확인했지만 자격 증명을 저장하지 못했습니다.",
       openAiFirstSyncUnknown: "처리 결과를 확인하지 못했습니다. 연결 상태를 새로고침하거나 다시 시도하세요.",
       retryFirstSync: "첫 동기화 다시 시도",
+      aiCost: {
+        identifierLabels: { higgsfield: "API 키 ID", xai: "팀 ID" },
+        hints: {
+          higgsfield: "Higgsfield API 콘솔에서 만든 키 ID와 시크릿을 입력하세요. 비용은 Higgsfield가 계산한 추정치이며 늦게 반영될 수 있습니다.",
+          openrouter: "활동 읽기(activity:read)만 허용한 관리 키를 만드세요. 일반 API 키로는 조회할 수 없습니다. 비용은 어제(UTC)까지 표시됩니다.",
+          xai: "일반 API 키가 아니라 xAI 콘솔에서 만든 관리 키가 필요합니다. 콘솔에서 가능하면 사용량 읽기만 허용하세요.",
+        },
+        success: "비용 조회를 확인하고 키를 저장했습니다. 이번 달 비용도 로컬 이력에 저장했습니다.",
+        validationError: "이 키로 비용을 조회하지 못해 저장하지 않았습니다. 키와 권한, 네트워크를 확인하세요.",
+        saveError: "비용은 조회했지만 키를 저장하지 못했습니다.",
+        warnings: {
+          key_broad: "이 관리 키는 사용량 읽기 외의 작업도 할 수 있습니다. 안전을 위해 사용량 읽기만 허용한 키로 바꾸세요.",
+          key_access_unknown: "이 관리 키의 권한 범위를 확인하지 못했습니다. xAI 콘솔에서 권한을 확인하세요.",
+          key_not_persisted: "이 시스템에서는 MoneySiren을 종료하면 키가 사라집니다. 계속 쓰려면 MoneySiren을 실행하는 환경에 환경 변수로 등록하세요.",
+        },
+      },
       removeCredential: "로컬 제거",
       startOAuth: "OAuth",
       toolLoadingTitle: "로컬 도구 확인 중",
@@ -1345,6 +1388,7 @@ const baseMessages = {
       cost: "コスト",
       serviceCostBreakdown: "サービス別コスト詳細",
       serviceCostBreakdownNote: "最新の確定 sync から取得した AWS Cost Explorer のサービス別コストです。",
+      modelCostBreakdownNote: "直近の同期で取得した今月のモデル別推定コストです。",
       serviceCostShare: "比率",
       serviceMetric: "メトリック",
       noServiceCosts: "サービス別コスト行はまだありません。",
@@ -1522,6 +1566,22 @@ const baseMessages = {
       openAiFirstSyncSaveError: "OpenAI の読み取り権限は確認できましたが、認証情報を保存できませんでした。",
       openAiFirstSyncUnknown: "処理結果を確認できませんでした。接続状態を更新するか、もう一度お試しください。",
       retryFirstSync: "初回同期を再試行",
+      aiCost: {
+        identifierLabels: { higgsfield: "API キー ID", xai: "チーム ID" },
+        hints: {
+          higgsfield: "Higgsfield API コンソールで作成したキー ID とシークレットを入力してください。コストは Higgsfield による推定値で、反映が遅れることがあります。",
+          openrouter: "アクティビティの読み取り (activity:read) だけを許可した管理キーを作成してください。通常の API キーでは取得できません。コストは前日 (UTC) までです。",
+          xai: "通常の API キーではなく、xAI コンソールで作成した管理キーが必要です。可能であれば使用量の読み取りだけに制限してください。",
+        },
+        success: "コストの取得を確認し、キーを保存しました。今月のコストもローカル履歴に保存しました。",
+        validationError: "このキーではコストを取得できなかったため、保存していません。キー、権限、ネットワークを確認してください。",
+        saveError: "コストは取得できましたが、キーを保存できませんでした。",
+        warnings: {
+          key_broad: "この管理キーは使用量の読み取り以外の操作もできます。安全のため、使用量の読み取りだけに制限したキーに替えてください。",
+          key_access_unknown: "この管理キーの権限を確認できませんでした。xAI コンソールで権限を確認してください。",
+          key_not_persisted: "このシステムでは MoneySiren を終了するとキーが消えます。使い続けるには、MoneySiren を起動する環境に環境変数として登録してください。",
+        },
+      },
       removeCredential: "ローカルから外す",
       startOAuth: "OAuth",
       toolLoadingTitle: "ローカルツール確認中",

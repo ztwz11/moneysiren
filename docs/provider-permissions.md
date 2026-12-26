@@ -8,6 +8,9 @@ MoneySiren connectors are read-only. Do not add provider write APIs, hosted cred
 | AWS | Cost Explorer read | AWS profile, IAM Identity Center, or SDK credential chain with Cost Explorer read permissions | No | Cost Explorer permissions such as cost and usage reads are enough for the current connector. |
 | Supabase | Project usage/health read | Supabase access token or OAuth read scopes for Management API usage/health data | No | MoneySiren models Supabase as usage/health, not billing. |
 | Cloudflare | Billing/usage read | API token with account billing/usage read access where available | No | Some billing surfaces can be restricted by account capability. |
+| Higgsfield | Usage cost read | API key ID and secret | No | Higgsfield documents no read-only key, so the key can also start paid generations. Only the usage endpoint is called. |
+| OpenRouter | Activity read | Management key limited to `activity:read` | No | A normal API key cannot read activity and is not used. |
+| xAI | Usage cost read | Management key limited to usage reads where the console allows it, plus the team ID | No | A broad management key can create API keys and buy credits. Only the usage query and the key check are called. |
 | Codex App/CLI | Local usage/quota metadata | Local app/CLI metadata and session status files | No | Prompt text, shell command bodies, raw JSONL lines, and auth files must not be exposed. |
 | Claude CLI | Local usage/status metadata | Local CLI/statusline/log metadata where available | No | Treat raw local logs as sensitive. |
 

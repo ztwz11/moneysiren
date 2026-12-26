@@ -23,6 +23,7 @@ const STRING_REDACTION_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\b(?:in|invoice)[_-][A-Za-z0-9_-]+\b/g, "[REDACTED:invoice_id]"],
   [/\b(?:card|payment)[_-][A-Za-z0-9_-]+\b/gi, "[REDACTED:card_data]"],
   [/\b(?:sk|sbp|xox[baprs])[-_][A-Za-z0-9_-]+\b/g, "[REDACTED:token]"],
+  [/\bxai-(?:token-)?[A-Za-z0-9]{20,}\b/g, "[REDACTED:token]"],
 ];
 
 export function redactSensitiveString(value: string): string {

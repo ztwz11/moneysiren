@@ -6,6 +6,7 @@ import {
   type CredentialAuthMethod,
   type CredentialStore,
 } from "../../../../../../../packages/credentials/src/index";
+import { AI_COST_KEY_FIELDS, isAiCostProvider } from "../../../../../../../packages/connectors/ai-costs/src/index";
 import { readConnectionsStatus } from "../../../../../lib/connection-status";
 import {
   CREDENTIAL_WRITES_DISABLED_MESSAGE,
@@ -46,6 +47,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       ? await validateReadOnlyCredential(provider, {
           secret: input.secret,
           ...(input.metadata?.accountIds === undefined ? {} : { accountIds: input.metadata.accountIds }),
+          ...(input.metadata?.identifier === undefined ? {} : { identifier: input.metadata.identifier }),
         })
       : undefined;
 
@@ -155,6 +157,19 @@ async function readCredentialInput(
     };
   }
 
+  if (isAiCostProvider(provider)) {
+    const identifierKey = AI_COST_KEY_FIELDS[provider].identifier;
+
+    return {
+      secret,
+      label,
+      authMethod: "api_key",
+      ...(identifierKey === undefined
+        ? {}
+        : { metadata: { identifier: readRequiredString(body.identifier, identifierKey, 1) } }),
+    };
+  }
+
   if (provider === "github-actions") {
     return {
       secret,
@@ -176,9 +191,7 @@ const apiKeyProviders = new Set<ProviderKey>([
   "oracle",
   "anthropic",
   "gemini",
-  "openrouter",
   "deepseek",
-  "xai",
   "cursor",
   "neon",
   "mongodb-atlas",
@@ -191,7 +204,6 @@ const apiKeyProviders = new Set<ProviderKey>([
   "luma",
   "kling",
   "fal",
-  "higgsfield",
   "heygen",
   "pixverse",
   "vidu",
@@ -211,9 +223,9 @@ function readConnectionId(request: Request): string {
   return connectionId;
 }
 
-function readRequiredString(value: unknown, label: string): string {
-  if (typeof value !== "string" || value.trim().length < 8) {
-    throw new Error(`${label} must be at least 8 characters.`);
+function readRequiredString(value: unknown, label: string, minLength = 8): string {
+  if (typeof value !== "string" || value.trim().length < minLength) {
+    throw new Error(`${label} must be at least ${minLength} characters.`);
   }
 
   return value.trim();

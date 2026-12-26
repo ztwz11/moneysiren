@@ -1764,7 +1764,10 @@ select {
   grid-column: 1;
 }
 
-.connection-action-panel .credential-form > .credential-field {
+.connection-action-panel .credential-form > .credential-form,
+.connection-action-panel .credential-form > .credential-field,
+.connection-action-panel .credential-success,
+.connection-action-panel .credential-warning {
   grid-column: 1 / -1;
 }
 
@@ -1775,6 +1778,10 @@ select {
 
 .connection-action-panel .credential-hint {
   display: none;
+}
+
+.connection-action-panel .credential-hint.credential-key-hint {
+  display: block;
 }
 
 .credential-input {

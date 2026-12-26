@@ -1,3 +1,4 @@
+import { isAiCostProvider } from "../../../packages/connectors/ai-costs/src/keys";
 import { access } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import {
@@ -243,7 +244,7 @@ export function buildDashboardSnapshot(
           collectedAt: snapshot.collectedAt,
         })),
       latestServiceMetrics: buildLatestServiceMetrics(store.usageSnapshots, providerDisplayNames),
-      dailyMetrics: buildDailyUsageMetrics(store.usageSnapshots, providerDisplayNames),
+      dailyMetrics: buildDailyUsageMetrics(store, providerDisplayNames),
     },
     risks: buildRiskItems(alertItems, healthItems),
     health: healthItems,
@@ -383,9 +384,23 @@ function displayNameFor(providerKey: string, providerDisplayNames: ReadonlyMap<s
 }
 
 function buildDailyUsageMetrics(
-  usageSnapshots: readonly LocalStore["usageSnapshots"][number][],
+  store: Pick<LocalStore, "billingSnapshots" | "usageSnapshots">,
   providerDisplayNames: ReadonlyMap<string, string>,
 ): DashboardDailyUsageMetric[] {
+  // These providers bill per day, so their trend uses each day's cost instead of the month total on the sync day.
+  const usageSnapshots = store.usageSnapshots.filter((snapshot) => !isAiCostProvider(snapshot.providerKey));
+  const dailyCosts = store.billingSnapshots
+    .filter((snapshot) => isAiCostProvider(snapshot.providerKey))
+    .map((snapshot): DashboardDailyUsageMetric => ({
+      date: snapshot.periodStart.slice(0, 10),
+      providerKey: snapshot.providerKey,
+      displayName: displayNameFor(snapshot.providerKey, providerDisplayNames),
+      metric: "unblended_cost",
+      unit: safeText(snapshot.currency),
+      value: snapshot.amountMinor / 100,
+      sampleCount: 1,
+      latestCollectedAt: snapshot.collectedAt,
+    }));
   const latestCollectedAtByDayProvider = new Map<string, string>();
 
   for (const snapshot of usageSnapshots) {
@@ -445,7 +460,7 @@ function buildDailyUsageMetrics(
     }
   }
 
-  const dailyMetrics = [...metricsByKey.values()].sort(compareDailyUsageMetrics);
+  const dailyMetrics = [...metricsByKey.values(), ...dailyCosts].sort(compareDailyUsageMetrics);
   const recentDates = new Set(
     [...new Set(dailyMetrics.map((metric) => metric.date))]
       .sort((first, second) => first.localeCompare(second))

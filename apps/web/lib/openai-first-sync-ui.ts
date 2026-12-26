@@ -15,7 +15,7 @@ export interface OpenAiFirstSyncUiOutcome {
 }
 
 export function interpretOpenAiFirstSyncResult(
-  result: OpenAiFirstSyncResult,
+  result: Pick<OpenAiFirstSyncResult, "status" | "stage" | "credentialSaved">,
 ): OpenAiFirstSyncUiOutcome {
   if (result.status === "ok") {
     return outcome("success", true, false, true);

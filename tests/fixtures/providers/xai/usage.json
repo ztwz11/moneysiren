@@ -1,0 +1,21 @@
+{
+  "timeSeries": [
+    {
+      "group": ["Fake chat model large"],
+      "groupLabels": ["Fake chat model large"],
+      "dataPoints": [
+        { "timestamp": "2026-06-01T00:00:00Z", "values": [2.5] },
+        { "timestamp": "2026-06-02T00:00:00Z", "values": [0.75] }
+      ]
+    },
+    {
+      "group": ["Fake image model"],
+      "groupLabels": ["Fake image model"],
+      "dataPoints": [
+        { "timestamp": "2026-06-01T00:00:00Z", "values": [0] },
+        { "timestamp": "2026-06-02T00:00:00Z", "values": [0.07] }
+      ]
+    }
+  ],
+  "limitReached": false
+}

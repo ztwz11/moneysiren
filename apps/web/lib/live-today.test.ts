@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, beforeEach, vi } from "vitest";
 import { createMemoryCredentialStore } from "../../../packages/credentials/src/index";
 import { readConnectionsStatus } from "./connection-status";
 import {
@@ -14,6 +14,53 @@ const NOW = new Date("2026-06-08T04:00:00.000Z");
 
 beforeEach(() => {
   clearLiveTodayCache();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("AI cost live refresh", () => {
+  it("shows today's xAI cost from the UTC daily bucket", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({
+      timeSeries: [{
+        group: ["Fake model"],
+        dataPoints: [
+          { timestamp: "2026-06-07T00:00:00Z", values: [9] },
+          { timestamp: "2026-06-08T00:00:00Z", values: [1.25] },
+        ],
+      }],
+      limitReached: false,
+    }));
+
+    await expect(refreshAiCostProvider("xai", { identifier: "fake-team" })).resolves.toMatchObject({
+      status: "ok",
+      todayLiveAmountMinor: 125,
+      currency: "USD",
+      included: true,
+    });
+  }, 90_000);
+
+  it("leaves OpenRouter out of today's total because today is not reported yet", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({
+      data: [{ date: "2026-06-07", model: "fake/chat-large", usage: 3 }],
+    }));
+
+    await expect(refreshAiCostProvider("openrouter")).resolves.toMatchObject({
+      status: "ok",
+      todayLiveAmountMinor: null,
+      included: false,
+    });
+  }, 90_000);
+
+  it("reports a rejected Higgsfield key as an error", async () => {
+    vi.stubGlobal("fetch", async () => new Response("FAKE_PROVIDER_BODY", { status: 401 }));
+
+    const provider = await refreshAiCostProvider("higgsfield", { identifier: "FAKE_KEY_ID" });
+
+    expect(provider).toMatchObject({ status: "error", message: expect.stringContaining("rejected the key") });
+    expect(JSON.stringify(provider)).not.toMatch(/FAKE_PROVIDER_BODY|FAKE_KEY/);
+  }, 90_000);
 });
 
 describe("live today cache", () => {
@@ -693,6 +740,35 @@ describe("live today cache", () => {
     expect(payload).not.toContain(tokenLikeValue);
   }, 90_000);
 });
+
+async function refreshAiCostProvider(
+  providerKey: "higgsfield" | "openrouter" | "xai",
+  metadata?: Record<string, string>,
+) {
+  const store = createMemoryCredentialStore({ now: () => NOW });
+  await store.setCredential(providerKey, "read-only", {
+    secret: "FAKE_KEY_SECRET",
+    authMethod: "api_key",
+    ...(metadata === undefined ? {} : { metadata }),
+  });
+  const connections = await readConnectionsStatus({
+    credentialStore: store,
+    env: {},
+    localAiCliStatus: emptyLocalAiCliStatus(),
+    now: () => NOW,
+  });
+  const snapshot = await refreshLiveToday({
+    connections: {
+      ...connections,
+      providers: connections.providers.filter((provider) => provider.providerKey === providerKey),
+    },
+    credentialStore: store,
+    env: {},
+    now: () => NOW,
+  });
+
+  return snapshot.providers.find((provider) => provider.providerKey === providerKey);
+}
 
 function emptyStatusLineUsage() {
   return {

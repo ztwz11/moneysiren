@@ -93,6 +93,7 @@ export function ConnectionCard({
               openAiFirstSyncSaveError: messages.settings.openAiFirstSyncSaveError,
               openAiFirstSyncUnknown: messages.settings.openAiFirstSyncUnknown,
               retryFirstSync: messages.settings.retryFirstSync,
+              aiCost: messages.settings.aiCost,
               removeCredential: messages.settings.removeCredential,
               startOAuth: messages.settings.startOAuth,
               toolLoadingTitle: messages.settings.toolLoadingTitle,

@@ -8,6 +8,13 @@ import {
   createSupabaseUsageHealthConnector,
 } from "../../../packages/connectors/supabase/src/index";
 import {
+  createAiCostClient,
+  createAiCostConnector,
+  isAiCostProvider,
+  readAiCostKeyFromEnv,
+  type AiCostProvider,
+} from "../../../packages/connectors/ai-costs/src/index";
+import {
   createCloudflareBillingUsageClient,
   createCloudflareBillingUsageConnector,
 } from "../../../packages/connectors/cloudflare/src/index";
@@ -659,6 +666,10 @@ function createDefaultLiveTodayCollector(providerKey: ProviderKey): LiveTodayPro
     return collectCloudflareLiveToday;
   }
 
+  if (isAiCostProvider(providerKey)) {
+    return (context) => collectAiCostLiveToday(context, providerKey);
+  }
+
   if (isLocalAiCliProviderKey(providerKey)) {
     return collectLocalAiCliLiveToday;
   }
@@ -762,6 +773,41 @@ async function collectCloudflareLiveToday(context: LiveTodayCollectionContext): 
     included: false,
     confidence: collection.status === "error" ? "none" : "low",
     message: "Cloudflare exposes billing-period or month-to-date surfaces; exact current-day cost is excluded.",
+  };
+}
+
+async function collectAiCostLiveToday(
+  context: LiveTodayCollectionContext,
+  providerKey: AiCostProvider,
+): Promise<LiveTodayProviderCollection> {
+  const { secret, metadata } = await resolveProviderSecret(context, providerKey);
+  const key = {
+    secret,
+    ...(metadata.identifier === undefined ? {} : { identifier: metadata.identifier }),
+  };
+  const collection = await createAiCostConnector(providerKey, createAiCostClient(providerKey, key))
+    .collect({ now: () => context.now });
+
+  // Throwing keeps the last good value on screen and marks the refresh as failed.
+  if (collection.status === "error") {
+    throw new Error(collection.errors?.[0] ?? "Cost usage could not be read.");
+  }
+
+  const today = dateKeyInTimezone(context.now, context.timezone);
+  const todayEstimates = collection.snapshots.costEstimates.filter((estimate) => estimate.periodStart === today);
+  const { amountMinor, currency } = summarizeAmount(todayEstimates);
+
+  return {
+    providerKey,
+    status: collection.status,
+    checkedAt: collection.collectedAt,
+    todayLiveAmountMinor: amountMinor,
+    currency,
+    included: amountMinor !== null,
+    confidence: todayEstimates[0]?.confidence ?? "none",
+    message: providerKey === "openrouter"
+      ? "OpenRouter reports completed UTC days only, so today's cost is not available."
+      : "Daily cost buckets follow UTC days and are provisional.",
   };
 }
 
@@ -1129,6 +1175,15 @@ async function resolveProviderSecret(
     return {
       secret: context.env.CLOUDFLARE_API_TOKEN.trim(),
       metadata: {},
+    };
+  }
+
+  const aiCostKey = isAiCostProvider(providerKey) ? readAiCostKeyFromEnv(providerKey, context.env) : undefined;
+
+  if (aiCostKey !== undefined) {
+    return {
+      secret: aiCostKey.secret,
+      metadata: aiCostKey.identifier === undefined ? {} : { identifier: aiCostKey.identifier },
     };
   }
 

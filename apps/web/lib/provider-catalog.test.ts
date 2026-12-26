@@ -18,7 +18,7 @@ describe("provider catalog", () => {
     expect(Object.keys(PROVIDER_ENV_KEYS).sort()).toEqual([...PROVIDER_KEYS].sort());
   });
 
-  it("does not present the listed AI services as connectable before a connector exists", () => {
+  it("presents only the AI services that have a connector as connectable", () => {
     expect(creativeProviders.map((provider) => provider.key)).toEqual([
       "suno", "midjourney", "meshy", "tripo", "elevenlabs", "runway", "luma", "kling", "fal",
       "higgsfield", "heygen", "pixverse", "vidu", "hedra", "stability", "bfl", "recraft", "hyper3d",
@@ -29,8 +29,10 @@ describe("provider catalog", () => {
     ]);
 
     for (const provider of newProviders) {
-      expect(provider.status).not.toBe("available");
-      expect(isConnectableProviderKey(provider.key)).toBe(false);
+      const hasConnector = ["higgsfield", "openrouter", "xai"].includes(provider.key);
+
+      expect(provider.status === "available").toBe(hasConnector);
+      expect(isConnectableProviderKey(provider.key)).toBe(hasConnector);
       expect(provider.setupLinks.every((link) => link.href.startsWith("https://"))).toBe(true);
       expect(provider.requiredEnvKeys).toEqual(PROVIDER_ENV_KEYS[provider.key]);
     }

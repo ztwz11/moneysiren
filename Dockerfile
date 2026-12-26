@@ -29,6 +29,7 @@ COPY packages/report/package.json packages/report/package.json
 COPY packages/runtime/package.json packages/runtime/package.json
 COPY packages/security/package.json packages/security/package.json
 COPY packages/view-model/package.json packages/view-model/package.json
+COPY packages/connectors/ai-costs/package.json packages/connectors/ai-costs/package.json
 COPY packages/connectors/aws/package.json packages/connectors/aws/package.json
 COPY packages/connectors/cloudflare/package.json packages/connectors/cloudflare/package.json
 COPY packages/connectors/mock/package.json packages/connectors/mock/package.json

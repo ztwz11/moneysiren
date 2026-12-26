@@ -1,0 +1,44 @@
+{
+  "time_series": [
+    {
+      "bucket": "2026-06-01T00:00:00Z",
+      "results": [
+        {
+          "model": "fake/video-standard",
+          "unit": "generation",
+          "quantity": "120",
+          "unit_price": "0.0940",
+          "cost": "11.2800",
+          "currency": "USD",
+          "auth_method": "FAKE_HIGGSFIELD_KEY_ID"
+        },
+        {
+          "model": "fake/image-standard",
+          "unit": "generation",
+          "quantity": "3",
+          "unit_price": "0.0040",
+          "cost": "0.0120",
+          "currency": "USD",
+          "auth_method": "FAKE_HIGGSFIELD_KEY_ID"
+        }
+      ]
+    },
+    {
+      "bucket": "2026-06-02T00:00:00Z",
+      "results": [
+        {
+          "model": "fake/image-standard",
+          "unit": "generation",
+          "quantity": "1",
+          "unit_price": "0.0040",
+          "cost": "0.0040",
+          "currency": "USD",
+          "auth_method": "FAKE_HIGGSFIELD_KEY_ID"
+        }
+      ]
+    }
+  ],
+  "total": 2,
+  "page": 1,
+  "limit": 100
+}

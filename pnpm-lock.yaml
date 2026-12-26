@@ -72,6 +72,8 @@ importers:
 
   packages/config: {}
 
+  packages/connectors/ai-costs: {}
+
   packages/connectors/aws:
     dependencies:
       '@aws-sdk/client-cost-explorer':

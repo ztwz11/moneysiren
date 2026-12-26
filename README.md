@@ -51,7 +51,7 @@ See [docs/data-we-never-store.md](docs/data-we-never-store.md), [docs/security-m
 
 | Area | Providers / surfaces |
 |---|---|
-| AI usage/cost | OpenAI Usage/Costs, Codex CLI, Claude CLI |
+| AI usage/cost | OpenAI Usage/Costs, OpenRouter, xAI, Higgsfield, Codex CLI, Claude CLI |
 | Cloud/SaaS cost | AWS Cost Explorer, Cloudflare |
 | Usage/health | Supabase |
 | Local surfaces | CLI, Next.js dashboard, Tauri tray/HUD |
@@ -73,6 +73,7 @@ The public local release supports:
 - OpenAI organization usage/cost fixture/live sync.
 - Supabase usage/health fixture sync.
 - Cloudflare billing/usage fixture sync.
+- Higgsfield, OpenRouter, and xAI estimated-cost fixture/live sync (experimental).
 - Local Codex CLI and Claude CLI usage estimates from local logs.
 - Korean daily reports and optional Slack webhook delivery.
 
@@ -191,6 +192,9 @@ Cost providers and usage-only providers are intentionally shown separately in th
 | AWS Cost Explorer | Cost services | available | cost, usage, forecast | AWS profile / SSO |
 | OpenAI Usage/Costs | Cost services | available | organization usage, costs | Admin API key |
 | Cloudflare Billing/Usage | Cost services | experimental | billing, usage | API token |
+| Higgsfield Usage | Cost services | experimental | estimated daily cost by model | API key ID and secret |
+| OpenRouter Activity | Cost services | experimental | daily cost by model through yesterday (UTC) | Management key with `activity:read` |
+| xAI Usage | Cost services | experimental | daily cost by model | Management key and team ID |
 | Supabase Usage/Health | Usage services | experimental | usage, health | OAuth / PAT |
 | Codex CLI | Usage services | local-only | local usage and quota estimate | local CLI/logs |
 | Claude CLI | Usage services | local-only | local usage and quota estimate | local CLI/statusline/logs |
@@ -270,6 +274,15 @@ MONEYSIREN_SUPABASE_FIXTURE=tests/fixtures/providers/supabase/usage-health.json 
 
 MONEYSIREN_CLOUDFLARE_FIXTURE=tests/fixtures/providers/cloudflare/billing-usage.json \
   pnpm --filter moneysiren dev -- sync --provider cloudflare
+
+MONEYSIREN_HIGGSFIELD_FIXTURE=tests/fixtures/providers/higgsfield/usage.json \
+  pnpm --filter moneysiren dev -- sync --provider higgsfield
+
+MONEYSIREN_OPENROUTER_FIXTURE=tests/fixtures/providers/openrouter/activity.json \
+  pnpm --filter moneysiren dev -- sync --provider openrouter
+
+MONEYSIREN_XAI_FIXTURE=tests/fixtures/providers/xai/usage.json \
+  pnpm --filter moneysiren dev -- sync --provider xai
 ```
 
 Live connector paths are read-only and env-only in this release. Do not create `.env` files or commit live credentials.
@@ -589,6 +602,9 @@ docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provid
 docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provider openai
 docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provider supabase
 docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provider cloudflare
+docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provider higgsfield
+docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provider openrouter
+docker compose run --rm moneysiren pnpm --filter moneysiren dev -- sync --provider xai
 ```
 
 These fixtures use fixed 2026 dates. Cost totals cover the current month only, so older fixture periods are stored but show as `0` in the dashboard. The `mock` provider always reports the current month.

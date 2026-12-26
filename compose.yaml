@@ -16,6 +16,9 @@ services:
       MONEYSIREN_OPENAI_COSTS_FIXTURE: /app/tests/fixtures/providers/openai/usage-costs.json
       MONEYSIREN_SUPABASE_FIXTURE: /app/tests/fixtures/providers/supabase/usage-health.json
       MONEYSIREN_CLOUDFLARE_FIXTURE: /app/tests/fixtures/providers/cloudflare/billing-usage.json
+      MONEYSIREN_HIGGSFIELD_FIXTURE: /app/tests/fixtures/providers/higgsfield/usage.json
+      MONEYSIREN_OPENROUTER_FIXTURE: /app/tests/fixtures/providers/openrouter/activity.json
+      MONEYSIREN_XAI_FIXTURE: /app/tests/fixtures/providers/xai/usage.json
     volumes:
       - moneysiren_data:/data
 

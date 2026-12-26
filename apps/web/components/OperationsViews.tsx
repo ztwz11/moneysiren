@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { isAiCostProvider } from "../../../packages/connectors/ai-costs/src/keys";
 import {
   AlertTriangle,
   CalendarDays,
@@ -488,8 +489,8 @@ export function ServiceDetail({
           <UsageSummaryBlock summary={provider.currentUsageSummary} locale={locale} messages={messages} />
         </InfoPanel>
       </div>
-      {provider.providerKey === "aws" ? (
-        <AwsServiceCostBreakdown
+      {provider.providerKey === "aws" || isAiCostProvider(provider.providerKey) ? (
+        <ServiceCostBreakdown
           locale={locale}
           messages={messages}
           provider={provider}
@@ -524,7 +525,7 @@ export function ServiceDetail({
   );
 }
 
-function AwsServiceCostBreakdown({
+function ServiceCostBreakdown({
   locale,
   messages,
   provider,
@@ -537,7 +538,11 @@ function AwsServiceCostBreakdown({
 }) {
   return (
     <InfoPanel title={messages.services.serviceCostBreakdown}>
-      <p className="muted">{messages.services.serviceCostBreakdownNote}</p>
+      <p className="muted">
+        {isAiCostProvider(provider.providerKey)
+          ? messages.services.modelCostBreakdownNote
+          : messages.services.serviceCostBreakdownNote}
+      </p>
       {provider.serviceCostBreakdown.length === 0 ? (
         <p className="muted">{messages.services.noServiceCosts}</p>
       ) : (

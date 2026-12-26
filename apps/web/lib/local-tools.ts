@@ -25,6 +25,11 @@ const PROVIDER_ENV_KEYS = new Set([
   "SUPABASE_ACCESS_TOKEN",
   "CLOUDFLARE_API_TOKEN",
   "CLOUDFLARE_ACCOUNT_IDS",
+  "HF_API_KEY_ID",
+  "HF_API_KEY_SECRET",
+  "OPENROUTER_MANAGEMENT_KEY",
+  "XAI_MANAGEMENT_KEY",
+  "XAI_TEAM_ID",
 ]);
 const WINDOWS_PATH_DELIMITER = ";";
 const DEFAULT_LOCAL_AI_PROVIDER_KEYS = ["codex-cli", "codex-app", "claude-cli", "claude-app", "antigravity"] as const;

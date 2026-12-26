@@ -8,6 +8,17 @@ import {
   type AwsCostExplorerClientAdapter,
   type AwsCostExplorerGetCostAndUsageOutput,
 } from "../../../../packages/connectors/aws/src/index.js";
+import {
+  AI_COST_KEY_FIELDS,
+  createAiCostClient,
+  createAiCostConnector,
+  createStaticAiCostClient,
+  inspectXaiManagementKey,
+  isAiCostProvider,
+  readAiCostKeyFromEnv,
+  type AiCostClient,
+  type AiCostProvider,
+} from "../../../../packages/connectors/ai-costs/src/index.js";
 import { createMockProviderConnector } from "../../../../packages/connectors/mock/src/index.js";
 import {
   createOpenAiUsageCostsClient,
@@ -43,7 +54,13 @@ const OPENAI_COSTS_FIXTURE_ENV_KEY = "MONEYSIREN_OPENAI_COSTS_FIXTURE";
 const SUPABASE_FIXTURE_ENV_KEY = "MONEYSIREN_SUPABASE_FIXTURE";
 const CLOUDFLARE_FIXTURE_ENV_KEY = "MONEYSIREN_CLOUDFLARE_FIXTURE";
 const CLOUDFLARE_ACCOUNT_IDS_ENV_KEY = "CLOUDFLARE_ACCOUNT_IDS";
-const SYNC_USAGE = "Usage: moneysiren sync --provider <mock|aws|openai|supabase|cloudflare> [--profile <aws-profile>]";
+const AI_COST_FIXTURE_ENV_KEYS: Readonly<Record<AiCostProvider, string>> = {
+  higgsfield: "MONEYSIREN_HIGGSFIELD_FIXTURE",
+  openrouter: "MONEYSIREN_OPENROUTER_FIXTURE",
+  xai: "MONEYSIREN_XAI_FIXTURE",
+};
+const SYNC_USAGE = "Usage: moneysiren sync --provider " +
+  "<mock|aws|openai|supabase|cloudflare|higgsfield|openrouter|xai> [--profile <aws-profile>]";
 
 export async function runSyncCommand(args: readonly string[], context: CliExecutionContext): Promise<number> {
   const providerFlag = readFlag(args, "--provider");
@@ -194,14 +211,18 @@ export async function runSyncCommand(args: readonly string[], context: CliExecut
     );
   }
 
+  if (isAiCostProvider(providerFlag.value)) {
+    return runAiCostSync(context, config.dbPath, providerFlag.value);
+  }
+
   return syncMockProvider(context, config.dbPath);
 }
 
-type SupportedSyncProvider = "mock" | "aws" | "openai" | "supabase" | "cloudflare";
+type SupportedSyncProvider = "mock" | "aws" | "openai" | "supabase" | "cloudflare" | AiCostProvider;
 
 function isSupportedSyncProvider(provider: string): provider is SupportedSyncProvider {
   return provider === "mock" || provider === "aws" || provider === "openai" || provider === "supabase" ||
-    provider === "cloudflare";
+    provider === "cloudflare" || isAiCostProvider(provider);
 }
 
 async function syncMockProvider(context: CliExecutionContext, configuredDbPath: string): Promise<number> {
@@ -460,6 +481,90 @@ async function loadCloudflareFixture(cwd: string, fixturePath: string): Promise<
   const resolvedPath = isAbsolute(fixturePath) ? fixturePath : join(cwd, fixturePath);
 
   return JSON.parse(await readFile(resolvedPath, "utf8")) as CloudflareBillingUsagePayload;
+}
+
+async function runAiCostSync(
+  context: CliExecutionContext,
+  configuredDbPath: string,
+  provider: AiCostProvider,
+): Promise<number> {
+  const fixtureEnvKey = AI_COST_FIXTURE_ENV_KEYS[provider];
+  const fixturePath = readConfiguredEnvValue(context.env[fixtureEnvKey]);
+
+  if (fixturePath !== undefined) {
+    const resolvedPath = isAbsolute(fixturePath) ? fixturePath : join(context.cwd, fixturePath);
+    const payload: unknown = JSON.parse(await readFile(resolvedPath, "utf8"));
+
+    return syncAiCostProvider(context, configuredDbPath, provider, createStaticAiCostClient(provider, payload));
+  }
+
+  const key = readAiCostKeyFromEnv(provider, context.env);
+
+  if (key === undefined) {
+    const requiredKeys = Object.values(AI_COST_KEY_FIELDS[provider]).join(" and ");
+    context.stderr(`${provider} sync requires ${requiredKeys}, or ${fixtureEnvKey} for fixture mode.`);
+    return 1;
+  }
+
+  const exitCode = await syncAiCostProvider(context, configuredDbPath, provider, createAiCostClient(provider, key));
+
+  if (exitCode === 0 && provider === "xai") {
+    const access = await inspectXaiManagementKey({ managementKey: key.secret });
+
+    if (access === "broad") {
+      context.stderr("Warning: this xAI management key can do more than read usage. Use a key limited to usage reads.");
+    } else if (access === "unknown") {
+      context.stderr("Warning: could not confirm what this xAI management key is allowed to do.");
+    }
+  }
+
+  return exitCode;
+}
+
+async function syncAiCostProvider(
+  context: CliExecutionContext,
+  configuredDbPath: string,
+  provider: AiCostProvider,
+  client: AiCostClient,
+): Promise<number> {
+  const dbPath = resolveDbPath(context.cwd, configuredDbPath);
+  await initializeLocalStore({ dbPath });
+
+  const connector = createAiCostConnector(provider, client);
+  const collection = await collectProviderSnapshots(connector, {
+    now: context.now,
+  });
+
+  await saveLocalProviderCollection({
+    dbPath,
+    provider: {
+      key: connector.kind,
+      displayName: connector.displayName,
+      connectorVersion: "0.1.0",
+    },
+    collectedAt: collection.collectedAt,
+    status: collection.status,
+    snapshots: collection.snapshots,
+    alerts: collection.alerts,
+  });
+
+  if (collection.status === "error") {
+    context.stderr(collection.errors?.[0] ?? `${connector.displayName} sync failed.`);
+    return 1;
+  }
+
+  context.stdout(
+    [
+      `Synced ${connector.displayName} cost snapshots:`,
+      `usage=${collection.snapshots.usage.length}`,
+      `billing=${collection.snapshots.billing.length}`,
+      `health=${collection.snapshots.serviceHealth.length}`,
+      `estimates=${collection.snapshots.costEstimates.length}`,
+      `alerts=${collection.alerts.length}`,
+    ].join(" "),
+  );
+
+  return 0;
 }
 
 function readConfiguredEnvValue(value: string | undefined): string | undefined {

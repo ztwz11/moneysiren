@@ -1,6 +1,7 @@
 import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { listTemporaryDmgs, removeTemporaryDmgs, shouldRetryDmg } from "./lib/macos-dmg-retry.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDir, "../..");
@@ -25,7 +26,19 @@ if (!isCommandAvailable("cargo", ["--version"])) {
 }
 
 const tauriArgs = [command, ...args.slice(1)];
-const result = runCorepackPnpm(["exec", "tauri", ...tauriArgs]);
+const bundleDirectory = resolve(trayRoot, "src-tauri/target/release/bundle/macos");
+const canRetryDmg = process.platform === "darwin" && command === "build";
+const temporaryDmgsBefore = canRetryDmg ? listTemporaryDmgs(bundleDirectory) : [];
+let result = runCorepackPnpm(["exec", "tauri", ...tauriArgs]);
+
+for (let attempt = 1; canRetryDmg && attempt <= 2; attempt += 1) {
+  const temporaryDmgs = listTemporaryDmgs(bundleDirectory);
+  if (!shouldRetryDmg({ status: result.status, before: temporaryDmgsBefore, after: temporaryDmgs })) break;
+
+  console.error(`Creating the DMG failed. Removing its temporary disk image and bundling again (${attempt}/2).`);
+  removeTemporaryDmgs(bundleDirectory, temporaryDmgs.filter((name) => !temporaryDmgsBefore.includes(name)));
+  result = runCorepackPnpm(["exec", "tauri", "bundle", ...args.slice(1)]);
+}
 
 if (result.error !== undefined) {
   console.error(result.error.message);

@@ -35,6 +35,7 @@
     "dev:hud": "node tools/scripts/run-web-with-tray.mjs --desktop-mode hud",
     "build": "node tools/scripts/run-pnpm.mjs --workspace-script build",
     "build:native": "node tools/scripts/run-pnpm.mjs --filter @moneysiren/tray tauri:build:unsigned",
+    "build:macos": "node tools/scripts/build-macos-app.mjs",
     "build:local": "npm run build && npm run build:native",
     "precompile": "node tools/scripts/ensure-precompiled.mjs --web",
     "prestart": "node tools/scripts/ensure-precompiled.mjs --web",

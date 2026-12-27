@@ -121,7 +121,7 @@ jobs:
             bundles: nsis
           - name: macos
             runner: macos-latest
-            bundles: app
+            bundles: app,dmg
 
     steps:
       - uses: actions/checkout@v4
@@ -320,6 +320,14 @@ jobs:
           echo "A signed and notarized macOS HUD artifact is required before a public release can continue." >&2
           exit 1
 
+      - name: Prepare self-contained macOS runtime
+        if: runner.os == 'macOS' && (env.APPLE_SIGNING_READY == 'true' || env.MONEYSIREN_UNSIGNED_MACOS_PREVIEW == 'true') && (github.event_name != 'workflow_dispatch' || inputs.desktop_targets == 'all' || inputs.desktop_targets == 'macos')
+        run: node tools/scripts/build-macos-app.mjs --prepare-only
+
+      - name: Merge macOS runtime resources into signing config
+        if: runner.os == 'macOS' && (env.APPLE_SIGNING_READY == 'true' || env.MONEYSIREN_UNSIGNED_MACOS_PREVIEW == 'true') && (github.event_name != 'workflow_dispatch' || inputs.desktop_targets == 'all' || inputs.desktop_targets == 'macos')
+        run: node tools/scripts/merge-macos-bundle-config.mjs
+
       - name: Build desktop bundle
         if: (github.event_name != 'workflow_dispatch' || inputs.desktop_targets == 'all' || inputs.desktop_targets == matrix.name) && (runner.os != 'macOS' || env.APPLE_SIGNING_READY == 'true' || env.MONEYSIREN_UNSIGNED_MACOS_PREVIEW == 'true')
         env:
@@ -330,6 +338,10 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_PROVIDER_SHORT_NAME: ${{ vars.APPLE_PROVIDER_SHORT_NAME }}
         run: node tools/scripts/run-pnpm.mjs --filter @moneysiren/tray tauri:build --ci --config .tmp/tauri-signing-${{ matrix.name }}.json --bundles ${{ matrix.bundles }}
+
+      - name: Verify self-contained macOS bundle
+        if: runner.os == 'macOS' && (env.APPLE_SIGNING_READY == 'true' || env.MONEYSIREN_UNSIGNED_MACOS_PREVIEW == 'true') && (github.event_name != 'workflow_dispatch' || inputs.desktop_targets == 'all' || inputs.desktop_targets == 'macos')
+        run: node tools/scripts/verify-macos-bundle.mjs
 
       - name: Delete Apple signing keychain
         if: runner.os == 'macOS' && always() && (github.event_name != 'workflow_dispatch' || inputs.desktop_targets == 'all' || inputs.desktop_targets == matrix.name)
@@ -459,8 +471,11 @@ jobs:
           app_name="$(basename "$app_path" .app)"
           safe_app_name="${app_name//[[:space:]]/.}"
           tar -czf "dist/desktop-release/${safe_app_name}-macos-${RUNNER_ARCH}.tar.gz" -C "$(dirname "$app_path")" "$(basename "$app_path")"
+          for dmg in apps/tray/src-tauri/target/release/bundle/dmg/*.dmg; do
+            cp "$dmg" "dist/desktop-release/${safe_app_name}-macos-${RUNNER_ARCH}.dmg"
+          done
           cd dist/desktop-release
-          shasum -a 256 *.tar.gz > moneysiren-tray-macos-SHA256SUMS.txt
+          shasum -a 256 *.tar.gz *.dmg > moneysiren-tray-macos-SHA256SUMS.txt
 
       - name: Write unsigned macOS preview metadata
         if: runner.os == 'macOS' && env.MONEYSIREN_UNSIGNED_MACOS_PREVIEW == 'true' && (github.event_name != 'workflow_dispatch' || inputs.desktop_targets == 'all' || inputs.desktop_targets == matrix.name)

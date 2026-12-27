@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { dirname, join, posix, win32 } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -240,6 +240,7 @@ describe("POST /api/local/desktop-runtime", () => {
 
   it("starts an explicitly configured production executable with no shell", async () => {
     const executable = await createFakeDesktopExecutable();
+    const canonicalExecutable = await realpath(executableForConfiguredPath(executable));
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("MONEYSIREN_DESKTOP_APP", executable);
     vi.stubEnv("OPENAI_ADMIN_KEY", "fake-provider-secret-value");
@@ -257,10 +258,10 @@ describe("POST /api/local/desktop-runtime", () => {
     expect(response.status).toBe(202);
     expect(spawnMock).toHaveBeenCalledTimes(1);
     expect(spawnMock).toHaveBeenCalledWith(
-      expect.stringMatching(/MoneySiren Tray|moneysiren-tray/),
+      canonicalExecutable,
       [],
       expect.objectContaining({
-        cwd: dirnameFor(process.platform, executableForConfiguredPath(executable)),
+        cwd: dirnameFor(process.platform, canonicalExecutable),
         detached: true,
         shell: false,
         stdio: "ignore",

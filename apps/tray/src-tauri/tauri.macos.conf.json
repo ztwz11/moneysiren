@@ -1,0 +1,21 @@
+{
+  "app": {
+    "windows": [{
+      "label": "main",
+      "title": "MoneySiren",
+      "url": "index.html",
+      "width": 1180,
+      "height": 760,
+      "minWidth": 480,
+      "minHeight": 360,
+      "visible": true
+    }]
+  },
+  "bundle": {
+    "targets": ["app", "dmg"],
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "entitlements": "Entitlements.plist"
+    }
+  }
+}

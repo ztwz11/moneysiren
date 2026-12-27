@@ -81,6 +81,12 @@ function buildCommandEnv() {
     ...process.env,
   };
 
+  // rust-lang/rust#157750: stripping proc-macro dylibs can corrupt LINKEDIT
+  // alignment on macOS 27. Keep symbols until the upstream toolchain is fixed.
+  if (process.platform === "darwin" && env.CARGO_PROFILE_RELEASE_STRIP === undefined) {
+    env.CARGO_PROFILE_RELEASE_STRIP = "none";
+  }
+
   if (process.platform === "win32") {
     const userProfile = env.USERPROFILE;
     if (userProfile !== undefined && userProfile.trim().length > 0) {

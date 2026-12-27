@@ -40,7 +40,9 @@ export function installedDesktopAppCandidates(options: InstalledDesktopAppPathOp
   }
 
   if (platform === "darwin") {
-    return ["/Applications/MoneySiren Tray.app"];
+    const home = trimToNull(options.env.HOME);
+    return ["/Applications/MoneySiren Tray.app",
+      ...(home === null ? [] : [posix.join(home, "Applications", "MoneySiren Tray.app")])];
   }
 
   return [];

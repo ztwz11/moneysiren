@@ -41,6 +41,12 @@ try {
   assert.equal(health.runtimePid, state.serverPid);
   assert.equal(health.product, "MoneySiren");
   assert.equal((await fetch(`${base}/hud?locale=ko`)).status, 200);
+  // These cacheable routes make Next write to its server directory when disk caching is on.
+  assert.equal((await fetch(`${base}/moneysiren-smoke-missing-page`)).status, 404);
+  assert.equal((await fetch(`${base}/icon.png`)).status, 200);
+  await delay(1000);
+  const signature = spawnSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", app], { encoding: "utf8" });
+  assert.equal(signature.status, 0, `running the app must not change its signed bundle: ${signature.stderr}`);
   const duplicate = spawn(executable, ["--show-hud"], { cwd: workspace, env, stdio: "ignore" });
   const duplicateExit = await Promise.race([
     new Promise((resolve) => duplicate.on("exit", resolve)),
@@ -50,7 +56,7 @@ try {
   const after = JSON.parse(await readFile(join(data, "native-runtime.json"), "utf8"));
   assert.equal(after.appPid, state.appPid);
   assert.equal(after.serverPid, state.serverPid);
-  console.log("PASS: standalone startup, isolated mock data, bundled Node, HUD HTTP rendering, single instance.");
+  console.log("PASS: standalone startup, isolated mock data, bundled Node, HUD HTTP rendering, unchanged signed bundle, single instance.");
   if (process.argv.includes("--keep-open")) {
     await mkdir(join(root, ".tmp"), { recursive: true });
     await writeFile(join(root, ".tmp/macos-smoke-session.json"), JSON.stringify({ workspace, data, ...state }, null, 2));

@@ -80,7 +80,8 @@ Short command:
   msiren install --all
 
 Usage:
-  moneysiren
+  moneysiren                    Open the installed Mac app, or show the slash prompt
+  moneysiren /                  Show the slash prompt
   moneysiren --help
   moneysiren --version
   moneysiren init

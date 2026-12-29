@@ -90,6 +90,8 @@ does not download executable dependencies at startup.
   its server. A CLI-provided server is never stopped by the app.
 - Reopening restores the existing app; it does not create another server.
 - `msiren start`, `msiren hud`, and `msiren status` discover an app-owned server.
+  When the app is closed, `msiren`, `msiren start`, and `msiren hud` open it.
+  Installing the app does not install these commands; they come from the CLI package.
   `msiren stop` directs users to the app's Quit menu for app-owned processes.
 
 `MONEYSIREN_WEB_URL` explicitly connects to an existing compatible loopback

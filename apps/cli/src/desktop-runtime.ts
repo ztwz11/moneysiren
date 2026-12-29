@@ -10,6 +10,7 @@ import {
   resolveConfiguredDesktopAppPath,
 } from "../../../packages/runtime/src/index.js";
 import type { CliExecutionContext } from "./cli.js";
+import { launchMacApp, type LaunchMacAppResult, type NativeMacRuntime } from "./mac-app.js";
 import { resolveReleaseInstallDir } from "./release-installer.js";
 
 const execFileAsync = promisify(execFile);
@@ -83,6 +84,8 @@ export interface DesktopRuntimeUnavailableResult {
 export interface CliDesktopRuntimeAdapter {
   startWebRuntime(options: StartWebRuntimeOptions): Promise<DesktopRuntimeResult>;
   startHud(options: StartHudOptions): Promise<DesktopShellResult>;
+  /** Opens the self-contained desktop app, or returns null where there is none to open. */
+  openDesktopApp?(): Promise<DesktopShellResult | null>;
   status(): Promise<DesktopRuntimeStatus>;
   stop(options: StopDesktopRuntimeOptions): Promise<readonly StopDesktopRuntimeResult[]>;
 }
@@ -258,6 +261,25 @@ export function createFallbackDesktopRuntimeAdapter(context: CliExecutionContext
         };
       }
 
+      if (process.platform === "darwin" && options.port === undefined && trimToNull(context.env.PORT) === null &&
+        trimToNull(context.env.MONEYSIREN_WEB_RUNTIME_DIR) === null) {
+        const { result } = await launchInstalledMacApp(context);
+
+        if (result.status === "failed") {
+          return macAppUnavailable(result.reason);
+        }
+
+        if (result.status === "ready") {
+          return {
+            status: "started",
+            dashboardUrl: dashboardUrlForPort(result.runtime.port),
+            port: result.runtime.port,
+            pid: result.runtime.serverPid,
+            notes: ["Opened the MoneySiren Mac app and using its local runtime."],
+          };
+        }
+      }
+
       const portSelection = await selectWebRuntimePort({
         explicitPort: options.port !== undefined || trimToNull(context.env.PORT) !== null,
         fetchImpl: context.fetch,
@@ -357,6 +379,30 @@ export function createFallbackDesktopRuntimeAdapter(context: CliExecutionContext
       };
     },
 
+    async openDesktopApp() {
+      if (process.platform !== "darwin") {
+        return null;
+      }
+
+      const wasRunning = await findNativeMacRuntime(context) !== null;
+      const { appPath, result } = await launchInstalledMacApp(context);
+
+      if (result.status === "not-installed") {
+        return null;
+      }
+
+      if (result.status === "failed") {
+        return macAppUnavailable(result.reason);
+      }
+
+      return {
+        status: wasRunning ? "opened" : "started",
+        executablePath: appPath,
+        pid: result.runtime.appPid,
+        notes: [],
+      };
+    },
+
     async startHud(options) {
       const executable = await resolveDesktopExecutable(context);
       if (process.platform === "darwin") {
@@ -445,7 +491,29 @@ export function createFallbackDesktopRuntimeAdapter(context: CliExecutionContext
   };
 }
 
-interface NativeMacRuntime { appPid: number; serverPid: number; port: number }
+async function launchInstalledMacApp(context: CliExecutionContext): Promise<{ appPath: string; result: LaunchMacAppResult }> {
+  const executable = await resolveDesktopExecutable(context);
+  const appPath = isUnavailable(executable) ? null : executable.executablePath;
+
+  return {
+    appPath: appPath ?? "",
+    result: await launchMacApp({
+      appPath,
+      env: context.env,
+      fileExists: isReadableFile,
+      open: (args) => execFileAsync("/usr/bin/open", [...args]),
+      findRuntime: () => findNativeMacRuntime(context),
+    }),
+  };
+}
+
+function macAppUnavailable(reason: string): DesktopRuntimeUnavailableResult {
+  return {
+    status: "unavailable",
+    reason,
+    guidance: ["Open MoneySiren Tray from the Applications folder, then run this command again."],
+  };
+}
 
 export async function findNativeMacRuntime(context: Pick<CliExecutionContext, "env" | "fetch">): Promise<NativeMacRuntime | null> {
   const data = trimToNull(context.env.MONEYSIREN_DESKTOP_DATA_DIR) ??

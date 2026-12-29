@@ -6,6 +6,7 @@ import { runModesCommand } from "./commands/modes.js";
 import { runNotifyCommand } from "./commands/notify.js";
 import { runReportCommand } from "./commands/report.js";
 import {
+  openDesktopAppFromHome,
   runDesktopCommand,
   runHudCommand,
   runOpenCommand,
@@ -173,14 +174,24 @@ function stripLeadingArgumentSeparator(args: readonly string[]): readonly string
 async function dispatchCommand(args: readonly string[], context: CliExecutionContext): Promise<number> {
   const [command, ...rest] = args;
 
-  if (command === undefined) {
+  if (command === undefined && context.interactive) {
+    const appExitCode = await openDesktopAppFromHome(context);
+
+    if (appExitCode !== null) {
+      return appExitCode;
+    }
+  }
+
+  if (command === undefined || (command === "/" && rest.length === 0)) {
     context.stdout(renderHomeScreen({
       version: CLI_VERSION,
       theme: context.theme,
     }));
 
     if (context.interactive) {
-      return runSlashPrompt(context, (promptArgs) => dispatchCommand(promptArgs, context));
+      return runSlashPrompt(context, (promptArgs) =>
+        // A lone "/" opens the prompt from the shell; inside the prompt it must not nest another one.
+        promptArgs[0] === "/" ? dispatchSlashCommand(promptArgs, context) : dispatchCommand(promptArgs, context));
     }
 
     return 0;

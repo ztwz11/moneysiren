@@ -1,3 +1,4 @@
+import { PassThrough } from "node:stream";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -1111,6 +1112,42 @@ describe("MoneySiren CLI", () => {
     expect(missingStatus.stdout.join("\n")).toContain("Runtime lock: not found");
     expect(missingStatus.stdout.join("\n")).toContain("run `moneysiren serve`");
     expect(missingStatus.stdout.join("\n")).not.toContain("pending packages/runtime integration");
+  });
+
+  it("opens the desktop app for a bare interactive command and keeps the home screen otherwise", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "moneysiren-cli-"));
+    let opened = 0;
+    let installed = true;
+    const unused = async () => { throw new Error("not used"); };
+    const desktopRuntime: CliDesktopRuntimeAdapter = {
+      startWebRuntime: unused,
+      startHud: unused,
+      status: unused,
+      stop: unused,
+      async openDesktopApp() {
+        opened += 1;
+        return installed ? { status: "started", executablePath: "/fake/MoneySiren Tray.app", pid: 1, notes: [] } : null;
+      },
+    };
+    const run = (args: string[], interactive: boolean) => {
+      const stdin = new PassThrough();
+      stdin.end("/quit\n");
+      return runCli(args, { ...testContext(cwd), desktopRuntime, interactive, stdin, output: new PassThrough() });
+    };
+
+    const app = await run([], true);
+    expect(app.exitCode).toBe(0);
+    expect(app.stdout.join("\n")).toContain("MoneySiren app");
+    expect(app.stdout.join("\n")).not.toContain("Slash commands");
+    expect(opened).toBe(1);
+
+    expect((await run([], false)).stdout.join("\n")).toContain("Slash commands");
+    expect((await run(["/"], true)).stdout.join("\n")).toContain("Slash prompt ready");
+    expect(opened).toBe(1);
+
+    installed = false;
+    expect((await run([], true)).stdout.join("\n")).toContain("Slash prompt ready");
+    expect(opened).toBe(2);
   });
 
   it("routes deployed start and hud commands through the desktop runtime adapter", async () => {

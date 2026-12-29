@@ -6,6 +6,18 @@ import { describe, expect, it } from "vitest";
 import { installReleaseAssets, resolveReleaseInstallDir } from "./release-installer.js";
 
 describe("MoneySiren release installer", () => {
+  it.each(["arm64", "x64"])("selects the %s Mac archive rather than the DMG or another CPU", async (arch) => {
+    const installDir = await mkdtemp(join(tmpdir(), "moneysiren-cpu-"));
+    const names = ["MoneySiren.Tray-macos-arm64.dmg", "MoneySiren.Tray-macos-x64.tar.gz", "MoneySiren.Tray-macos-arm64.tar.gz"];
+    const result = await installReleaseAssets({
+      arch, platform: "darwin", installDir, selectedSurfaces: ["hud"],
+      fetchImpl: async (input) => String(input).includes("api.github.com")
+        ? Response.json({ assets: names.map(releaseAsset) })
+        : new Response("FAKE_MAC_ARCHIVE"),
+      signatureVerifier: { verify: async () => ({ verified: true, status: "fake-test-signature", message: "fixture only" }) },
+    });
+    expect(result.assets[0]?.name).toBe(`MoneySiren.Tray-macos-${arch}.tar.gz`);
+  });
   it("downloads selected web and HUD release assets with checksum verification", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "moneysiren-release-"));
     const installDir = join(cwd, "installed");
@@ -395,6 +407,7 @@ describe("MoneySiren release installer", () => {
       fetchImpl,
       installDir,
       platform: "darwin",
+      arch: "arm64",
       selectedSurfaces: ["hud"],
       tag: "v0.1.7-beta.9",
     });
@@ -409,6 +422,7 @@ describe("MoneySiren release installer", () => {
       fetchImpl,
       installDir: join(cwd, "rejected"),
       platform: "darwin",
+      arch: "arm64",
       selectedSurfaces: ["hud"],
       tag: "v0.1.7-beta.9",
     })).rejects.toThrow(`Release asset signature verification failed for ${hudAsset}: invalid-macos-signature`);

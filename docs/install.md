@@ -110,6 +110,8 @@ msiren hud
 
 `@moneysiren/app` bundles the CLI command and downloads the web runtime archive during global npm installs. HUD artifacts remain behind signed release metadata by default; before signing is ready, local testers can opt in with `msiren install --hud --allow-unsigned-hud`. By default, installed files are stored in the MoneySiren local application data directory. `msiren start` extracts and starts the installed web runtime, then opens the local dashboard. `msiren hud` ensures that runtime is running and launches the desktop HUD shell when a runnable desktop app is installed or configured.
 
+On macOS, when the self-contained app is installed, `msiren` without arguments opens it in an interactive terminal, and `msiren start` and `msiren hud` open it when it is closed. Use `msiren /` for the slash prompt. Passing `--port` or setting `PORT` or `MONEYSIREN_WEB_RUNTIME_DIR` keeps using the separate web runtime.
+
 For CLI-only automation, install `@moneysiren/cli` instead and run `msiren install --all` later if Web/HUD assets are needed.
 
 To pin a release tag or choose a directory for the web runtime:
@@ -467,3 +469,15 @@ git diff --check -- README.md docs/install.md
 - Do not commit `.env`, API keys, account IDs, project IDs, invoice IDs, card data, emails from provider payloads, raw billing profiles, or webhook URLs.
 - Provider connectors must remain read-only.
 - Telemetry is off by default.
+# Self-contained macOS build
+
+From a source checkout on a Mac, run `npm run build:macos`. Open the generated
+DMG under `apps/tray/src-tauri/target/release/bundle/dmg/` and copy MoneySiren
+Tray to Applications. The app includes its own runtime and opens the HUD with
+a persistent menu-bar icon. The minus and close controls hide the HUD; the
+menu restores it or quits the app. Compact view is a separate HUD control.
+
+This source-build path does not mean the public npm release already includes
+the app. Public distribution still requires publishing the matching signed,
+notarized macOS archive. Local ad-hoc builds are for development validation.
+See [native packaging and runtime details](../apps/tray/README.md#macos-app).

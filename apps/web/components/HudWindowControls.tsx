@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Minus, Pin, PinOff, RefreshCw, Save, Settings, X } from "lucide-react";
+import { Check, Minus, Minimize2, Pin, PinOff, RefreshCw, Save, Settings, X } from "lucide-react";
 import type { Locale } from "../lib/i18n";
 import { openHudDashboardRoute } from "../lib/hud-navigation";
 import {
@@ -76,6 +76,11 @@ export function HudWindowControls({
   refreshBusy = false,
 }: HudWindowControlsProps) {
   const router = useRouter();
+  const [macDesktop, setMacDesktop] = useState(false);
+  useEffect(() => {
+    setMacDesktop("__TAURI_INTERNALS__" in window && /Mac/i.test(navigator.platform));
+  }, []);
+  const compactLabel = locale === "ko" ? "작게 보기 / 원래 크기" : "Compact / full view";
   const [controlsOpen, setControlsOpen] = useState(initialSetupOpen);
   const [draftAlwaysOnTop, setDraftAlwaysOnTop] = useState(initialPreferences.hud.alwaysOnTop);
   const [draftBackgroundColor, setDraftBackgroundColor] = useState(initialPreferences.hud.backgroundColor);
@@ -236,11 +241,22 @@ export function HudWindowControls({
           >
             <Settings aria-hidden="true" size={14} strokeWidth={1.9} />
           </button>
+          {macDesktop && onMinimizeRequest !== undefined && (
+            <button
+              aria-label={compactLabel}
+              title={compactLabel}
+              className="hud-control-button"
+              onClick={() => { void onMinimizeRequest(); }}
+              type="button"
+            >
+              <Minimize2 aria-hidden="true" size={15} strokeWidth={2} />
+            </button>
+          )}
           <button
             aria-label={labels.minimize}
             className="hud-control-button"
             onClick={() => {
-              if (onMinimizeRequest !== undefined) {
+              if (!macDesktop && onMinimizeRequest !== undefined) {
                 void onMinimizeRequest();
                 return;
               }

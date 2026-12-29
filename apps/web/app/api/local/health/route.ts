@@ -17,6 +17,9 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   return Response.json({
+    product: "MoneySiren",
+    desktopProtocol: 1,
+    runtimePid: process.pid,
     generatedAt: new Date().toISOString(),
     localOnly: true,
     secretsReturned: false,

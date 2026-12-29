@@ -6,6 +6,11 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   output: "standalone",
+  experimental: {
+    // The macOS app runs this server from its signed bundle. Runtime cache files
+    // written there would invalidate the signature, so keep the cache in memory.
+    isrFlushToDisk: false,
+  },
   serverExternalPackages: ["@napi-rs/keyring"],
   turbopack: {
     root: repoRoot,

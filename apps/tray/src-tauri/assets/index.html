@@ -56,8 +56,41 @@
   <body>
     <main aria-label="MoneySiren desktop runtime">
       <h1>MoneySiren</h1>
-      <p>The native desktop shell is running. Start the local web dashboard, then open it in this window.</p>
-      <a href="http://127.0.0.1:3000/ko/dashboard/overview">Open Dashboard</a>
+      <p id="status" role="status">Starting MoneySiren…</p>
+      <button id="retry" hidden>Try again</button>
     </main>
+    <script>
+      const ko = navigator.language.startsWith('ko');
+      const status = document.getElementById('status');
+      const retry = document.getElementById('retry');
+      retry.textContent = ko ? '다시 시도' : 'Try again';
+      const messages = ko ? {
+        starting: 'MoneySiren을 준비하고 있습니다…',
+        ready: 'HUD를 열고 있습니다…',
+        'runtime-missing': '실행에 필요한 파일이 없습니다. 완전한 Mac 앱을 다시 설치해 주세요.',
+        'external-runtime-unavailable': '연결한 로컬 서버에 접근할 수 없습니다. 서버 실행 상태를 확인해 주세요.',
+        failed: 'MoneySiren을 시작하지 못했습니다. 다시 시도해 주세요.'
+      } : {
+        starting: 'Preparing MoneySiren…', ready: 'Opening your HUD…',
+        'runtime-missing': 'Runtime files are missing. Please reinstall the complete Mac app.',
+        'external-runtime-unavailable': 'The connected local server is unavailable. Check that it is running.',
+        failed: 'MoneySiren could not start. Please try again.'
+      };
+      async function refresh() {
+        try {
+          const state = await window.__TAURI_INTERNALS__.invoke('desktop_startup_status');
+          status.textContent = messages[state] || messages.failed;
+          retry.hidden = state === 'starting' || state === 'ready' || state === 'idle';
+        } catch { status.textContent = messages.failed; }
+      }
+      retry.onclick = async () => {
+        retry.hidden = true;
+        status.textContent = messages.starting;
+        await window.__TAURI_INTERNALS__.invoke('retry_desktop_startup');
+      };
+      status.textContent = messages.starting;
+      setInterval(refresh, 500);
+      refresh();
+    </script>
   </body>
 </html>

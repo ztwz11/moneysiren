@@ -18,6 +18,7 @@ export interface ReleaseInstallOptions {
   installDir?: string;
   now?: () => Date;
   platform?: NodeJS.Platform;
+  arch?: string;
   repository?: string;
   selectedSurfaces: readonly InstallSurface[];
   signatureVerifier?: ReleaseAssetSignatureVerifier;
@@ -114,7 +115,7 @@ export async function installReleaseAssets(options: ReleaseInstallOptions): Prom
   await mkdir(installDir, { recursive: true });
 
   for (const surface of requestedSurfaces) {
-    const asset = selectSurfaceAsset(surface, platform, releaseAssets);
+    const asset = selectSurfaceAsset(surface, platform, releaseAssets, options.arch ?? process.arch);
 
     if (asset === null) {
       throw new Error(`No ${surface} release asset found for ${platform} in ${repository}@${tag}.`);
@@ -318,6 +319,7 @@ function selectSurfaceAsset(
   surface: Exclude<InstallSurface, "cli">,
   platform: NodeJS.Platform,
   assets: readonly GitHubReleaseAsset[],
+  arch: string,
 ): GitHubReleaseAsset | null {
   const candidates = assets.filter((asset) => !asset.name.toLowerCase().includes("sha256sums"));
 
@@ -332,7 +334,10 @@ function selectSurfaceAsset(
   }
 
   if (platform === "darwin") {
-    return candidates.find((asset) => /macos/i.test(asset.name) && /\.(tar\.gz|dmg)$/i.test(asset.name)) ?? null;
+    const archives = candidates.filter((asset) => /macos/i.test(asset.name) && /\.tar\.gz$/i.test(asset.name));
+    const architecture = arch === "arm64" ? /(?:arm64|aarch64)/i : arch === "x64" ? /(?:x64|x86_64)/i : null;
+    return (architecture === null ? undefined : archives.find((asset) => architecture.test(asset.name))) ??
+      archives.find((asset) => /universal/i.test(asset.name)) ?? null;
   }
 
   return null;

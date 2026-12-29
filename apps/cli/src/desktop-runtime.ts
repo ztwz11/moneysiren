@@ -10,6 +10,7 @@ import {
   resolveConfiguredDesktopAppPath,
 } from "../../../packages/runtime/src/index.js";
 import type { CliExecutionContext } from "./cli.js";
+import { launchMacApp, type LaunchMacAppResult, type NativeMacRuntime } from "./mac-app.js";
 import { resolveReleaseInstallDir } from "./release-installer.js";
 
 const execFileAsync = promisify(execFile);
@@ -83,6 +84,8 @@ export interface DesktopRuntimeUnavailableResult {
 export interface CliDesktopRuntimeAdapter {
   startWebRuntime(options: StartWebRuntimeOptions): Promise<DesktopRuntimeResult>;
   startHud(options: StartHudOptions): Promise<DesktopShellResult>;
+  /** Opens the self-contained desktop app, or returns null where there is none to open. */
+  openDesktopApp?(): Promise<DesktopShellResult | null>;
   status(): Promise<DesktopRuntimeStatus>;
   stop(options: StopDesktopRuntimeOptions): Promise<readonly StopDesktopRuntimeResult[]>;
 }
@@ -236,6 +239,13 @@ export function createFallbackDesktopRuntimeAdapter(context: CliExecutionContext
       }
 
       const requestedPort = options.port ?? configuredPort(context.env);
+      if (process.platform === "darwin" && options.port === undefined && trimToNull(context.env.PORT) === null) {
+        const native = await findNativeMacRuntime(context);
+        if (native !== null) {
+          return { status: "running", dashboardUrl: dashboardUrlForPort(native.port), port: native.port,
+            pid: native.serverPid, notes: ["Using the local runtime owned by the MoneySiren Mac app."] };
+        }
+      }
       const requestedDashboardUrl = dashboardUrlForPort(requestedPort);
       const requestedHealthUrl = `http://127.0.0.1:${requestedPort}/api/local/health`;
 
@@ -249,6 +259,25 @@ export function createFallbackDesktopRuntimeAdapter(context: CliExecutionContext
           ...(status.web.status === "running" && status.web.pid !== undefined ? { pid: status.web.pid } : {}),
           notes: ["Existing local dashboard runtime is healthy."],
         };
+      }
+
+      if (process.platform === "darwin" && options.port === undefined && trimToNull(context.env.PORT) === null &&
+        trimToNull(context.env.MONEYSIREN_WEB_RUNTIME_DIR) === null) {
+        const { result } = await launchInstalledMacApp(context);
+
+        if (result.status === "failed") {
+          return macAppUnavailable(result.reason);
+        }
+
+        if (result.status === "ready") {
+          return {
+            status: "started",
+            dashboardUrl: dashboardUrlForPort(result.runtime.port),
+            port: result.runtime.port,
+            pid: result.runtime.serverPid,
+            notes: ["Opened the MoneySiren Mac app and using its local runtime."],
+          };
+        }
       }
 
       const portSelection = await selectWebRuntimePort({
@@ -350,12 +379,49 @@ export function createFallbackDesktopRuntimeAdapter(context: CliExecutionContext
       };
     },
 
+    async openDesktopApp() {
+      if (process.platform !== "darwin") {
+        return null;
+      }
+
+      const wasRunning = await findNativeMacRuntime(context) !== null;
+      const { appPath, result } = await launchInstalledMacApp(context);
+
+      if (result.status === "not-installed") {
+        return null;
+      }
+
+      if (result.status === "failed") {
+        return macAppUnavailable(result.reason);
+      }
+
+      return {
+        status: wasRunning ? "opened" : "started",
+        executablePath: appPath,
+        pid: result.runtime.appPid,
+        notes: [],
+      };
+    },
+
     async startHud(options) {
       const executable = await resolveDesktopExecutable(context);
+      if (process.platform === "darwin") {
+        const native = await findNativeMacRuntime(context);
+        if (native !== null) {
+          await execFileAsync("/usr/bin/open", ["-b", "dev.moneysiren.tray"]);
+          return { status: "opened", executablePath: isUnavailable(executable) ? "MoneySiren Tray.app" : executable.executablePath,
+            pid: native.appPid, notes: ["Restored the running MoneySiren Mac app."] };
+        }
+      }
       const status = await readDesktopRuntimeStatus(context);
 
       if (status.hud.status === "running" && status.hud.pid !== undefined) {
         if (isUnavailable(executable) || sameDesktopExecutable(status.hud.detail, executable.executablePath)) {
+          if (process.platform === "darwin" && !isUnavailable(executable)) {
+            const restore = spawn(executable.command, [...executable.args, "--show-hud"], desktopBackgroundSpawnOptions());
+            restore.on("error", () => {});
+            restore.unref();
+          }
           return {
             status: "opened",
             executablePath: status.hud.detail,
@@ -425,8 +491,63 @@ export function createFallbackDesktopRuntimeAdapter(context: CliExecutionContext
   };
 }
 
+async function launchInstalledMacApp(context: CliExecutionContext): Promise<{ appPath: string; result: LaunchMacAppResult }> {
+  const executable = await resolveDesktopExecutable(context);
+  const appPath = isUnavailable(executable) ? null : executable.executablePath;
+
+  return {
+    appPath: appPath ?? "",
+    result: await launchMacApp({
+      appPath,
+      env: context.env,
+      fileExists: isReadableFile,
+      open: (args) => execFileAsync("/usr/bin/open", [...args]),
+      findRuntime: () => findNativeMacRuntime(context),
+    }),
+  };
+}
+
+function macAppUnavailable(reason: string): DesktopRuntimeUnavailableResult {
+  return {
+    status: "unavailable",
+    reason,
+    guidance: ["Open MoneySiren Tray from the Applications folder, then run this command again."],
+  };
+}
+
+export async function findNativeMacRuntime(context: Pick<CliExecutionContext, "env" | "fetch">): Promise<NativeMacRuntime | null> {
+  const data = trimToNull(context.env.MONEYSIREN_DESKTOP_DATA_DIR) ??
+    join(resolveHomeDirectory(context.env), "Library", "Application Support", "MoneySiren");
+  try {
+    const state = JSON.parse(await readFile(join(data, "native-runtime.json"), "utf8"));
+    if (state.version !== 1 || state.product !== "MoneySiren" ||
+      !Number.isInteger(state.port) || state.port < 1 || state.port > 65535 ||
+      !Number.isInteger(state.appPid) || state.appPid < 1 ||
+      !Number.isInteger(state.serverPid) || state.serverPid < 1 ||
+      !isProcessAlive(state.appPid) || !isProcessAlive(state.serverPid)) return null;
+    const response = await context.fetch(`http://127.0.0.1:${state.port}/api/local/health`, {
+      signal: AbortSignal.timeout(2000), redirect: "error",
+    });
+    if (!response.ok) return null;
+    const health = await response.json() as Record<string, unknown>;
+    if (health.product !== "MoneySiren" || health.desktopProtocol !== 1 ||
+      health.status !== "ok" || health.loopbackOnly !== true || health.runtimePid !== state.serverPid) return null;
+    return { appPid: state.appPid, serverPid: state.serverPid, port: state.port };
+  } catch { return null; }
+}
+
 async function readDesktopRuntimeStatus(context: CliExecutionContext): Promise<DesktopRuntimeStatus> {
   const statePath = resolveDesktopRuntimeStatePath(context);
+  if (process.platform === "darwin") {
+    const native = await findNativeMacRuntime(context);
+    if (native !== null) {
+      return {
+        statePath,
+        web: { target: "web", status: "running", pid: native.serverPid, detail: dashboardUrlForPort(native.port) },
+        hud: { target: "hud", status: "running", pid: native.appPid, detail: "MoneySiren Mac app (app-managed)" },
+      };
+    }
+  }
   const state = await readDesktopRuntimeState(context);
   const port = configuredPort(context.env);
   const statePort = state?.web?.port ?? port;
@@ -458,6 +579,11 @@ async function stopDesktopRuntime(
   options: StopDesktopRuntimeOptions,
 ): Promise<readonly StopDesktopRuntimeResult[]> {
   const state = await readDesktopRuntimeState(context);
+  if (process.platform === "darwin" && await findNativeMacRuntime(context) !== null && state?.web === undefined && state?.hud === undefined) {
+    return (["web", "hud"] as const).filter((target) => options[target]).map((target) => ({
+      target, status: "not-managed", detail: "Owned by the Mac app. Use Quit MoneySiren in its menu bar to stop it.",
+    }));
+  }
   const results: StopDesktopRuntimeResult[] = [];
   let nextState = state ?? emptyDesktopRuntimeState();
 

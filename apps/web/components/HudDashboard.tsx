@@ -11,6 +11,7 @@ import {
   DollarSign,
   ExternalLink,
   Gauge,
+  Maximize2,
   RotateCw,
   Server,
   TicketCheck,
@@ -32,6 +33,7 @@ import {
 } from "../lib/hud-display-options";
 import { refreshLocalLive } from "../lib/local-client";
 import { openHudDashboardRoute } from "../lib/hud-navigation";
+import { restoreHudGeometry, type HudWindowRestoreState } from "../lib/hud-window-restore";
 import { HudWindowControls } from "./HudWindowControls";
 import { ProviderIcon } from "./ProviderIcon";
 
@@ -91,11 +93,6 @@ type HudMiniWindow = HudDragWindow & {
   setPosition: (position: unknown) => Promise<void>;
   setSize: (size: unknown) => Promise<void>;
 };
-
-interface HudWindowRestoreState {
-  position: unknown;
-  size: unknown;
-}
 
 interface HudDashboardProps {
   initialModel?: HudViewModel;
@@ -233,9 +230,23 @@ export function HudDashboard({
   }, []);
 
   const exitMiniMode = useCallback(async () => {
-    setMiniMode(false);
-    await restoreMiniHudWindow(restoreStateRef);
+    if (await restoreHudGeometry(await getCurrentHudMiniWindow(), restoreStateRef)) {
+      setMiniMode(false);
+    }
   }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void import("@tauri-apps/api/event")
+      .then(({ listen }) => listen("moneysiren://restore-hud", () => { void exitMiniMode(); }))
+      .then((cleanup) => {
+        if (disposed) cleanup();
+        else unlisten = cleanup;
+      })
+      .catch(() => { /* Browser previews have no native event bridge. */ });
+    return () => { disposed = true; unlisten?.(); };
+  }, [exitMiniMode]);
 
   const toggleMiniMode = useCallback(async () => {
     if (miniMode) {
@@ -270,6 +281,18 @@ export function HudDashboard({
         }}
         refreshBusy={manualRefreshBusy || polling}
       />
+      {miniMode ? (
+        <button
+          aria-label={locale === "ko" ? "원래 크기로 복원" : "Restore full HUD"}
+          title={locale === "ko" ? "원래 크기로 복원" : "Restore full HUD"}
+          className="hud-control-button hud-mini-restore"
+          data-hud-no-drag
+          onClick={() => { void exitMiniMode(); }}
+          type="button"
+        >
+          <Maximize2 aria-hidden="true" size={14} />
+        </button>
+      ) : null}
       <div className="hud-content">
         <div className="hud-drag-strip" aria-hidden="true" />
         {transportError === null ? null : (
@@ -811,24 +834,6 @@ async function enterMiniHudWindow(restoreStateRef: { current: HudWindowRestoreSt
   } catch (error) {
     console.warn("MoneySiren HUD mini mode failed.", error);
     return false;
-  }
-}
-
-async function restoreMiniHudWindow(restoreStateRef: { current: HudWindowRestoreState | null }): Promise<void> {
-  const hudWindow = await getCurrentHudMiniWindow();
-  const restoreState = restoreStateRef.current;
-  restoreStateRef.current = null;
-
-  if (hudWindow === null || restoreState === null) {
-    return;
-  }
-
-  try {
-    await hudWindow.setSize(restoreState.size);
-    await hudWindow.setPosition(restoreState.position);
-    await hudWindow.setFocus();
-  } catch (error) {
-    console.warn("MoneySiren HUD restore failed.", error);
   }
 }
 

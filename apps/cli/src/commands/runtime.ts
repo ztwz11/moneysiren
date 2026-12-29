@@ -143,6 +143,19 @@ export async function runStartCommand(args: readonly string[], context: CliExecu
   return writeDesktopShellResult(context, hud, "MoneySiren HUD");
 }
 
+/** Returns null when there is no desktop app to open, so the caller can show the home screen. */
+export async function openDesktopAppFromHome(context: CliExecutionContext): Promise<number | null> {
+  const result = await desktopRuntimeAdapter(context).openDesktopApp?.() ?? null;
+
+  if (result === null) {
+    return null;
+  }
+
+  const exitCode = writeDesktopShellResult(context, result, "MoneySiren app");
+  context.stdout("Run `moneysiren --help` for commands or `moneysiren /` for the slash prompt.");
+  return exitCode;
+}
+
 export async function runStopCommand(args: readonly string[], context: CliExecutionContext): Promise<number> {
   if (args.includes("--help") || args.includes("-h")) {
     context.stdout(STOP_USAGE);

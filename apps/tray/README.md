@@ -67,7 +67,49 @@ Optional repository variables:
 - `WINDOWS_TSP`: set to `true` for RFC 3161 timestamp servers.
 - `APPLE_PROVIDER_SHORT_NAME`: required only when Apple notarization needs an explicit provider.
 
-The desktop app remains a thin native shell in this initial public local release. It expects the local web runtime to be running on `http://127.0.0.1:3000`; it does not yet embed or auto-start the Next.js dashboard runtime.
+The macOS distribution built with `npm run build:macos` embeds Node and the
+Next.js runtime. It starts its own loopback server when opened from Finder;
+users do not need Node, npm, or an already running server. The minimal native
+development build still expects `MONEYSIREN_WEB_URL` to point to a compatible
+running dashboard. Windows keeps its existing CLI-managed runtime behavior.
+
+### macOS app
+
+Run `npm run build:macos` on the target Mac architecture. This downloads pinned
+Node 24.15.0 from nodejs.org, verifies its official SHA256, includes its license,
+and builds an `.app`, `.dmg`, and npm-compatible archive. Build prerequisites
+are the workspace Node/pnpm dependencies, Rust, and Xcode. The installed app
+does not download executable dependencies at startup.
+
+- App: `src-tauri/target/release/bundle/macos/MoneySiren Tray.app`.
+- DMG: `src-tauri/target/release/bundle/dmg/`.
+- npm archive and checksum: repository `dist/macos/`.
+- App-owned data: `~/Library/Application Support/MoneySiren/`.
+- Minimize and close hide the window; use the menu-bar icon to restore it.
+- Compact view has a separate control. Quit from the menu to stop the app and
+  its server. A CLI-provided server is never stopped by the app.
+- Reopening restores the existing app; it does not create another server.
+- `msiren start`, `msiren hud`, and `msiren status` discover an app-owned server.
+  When the app is closed, `msiren`, `msiren start`, and `msiren hud` open it.
+  Installing the app does not install these commands; they come from the CLI package.
+  `msiren stop` directs users to the app's Quit menu for app-owned processes.
+
+`MONEYSIREN_WEB_URL` explicitly connects to an existing compatible loopback
+runtime. `MONEYSIREN_DB_PATH` chooses a database, and
+`MONEYSIREN_DESKTOP_DATA_DIR` isolates native metadata for local smoke checks.
+Finder does not normally inherit terminal environment variables: missing
+provider credentials require the existing CLI/env setup flow; the native app
+does not read shell profiles or add a credential storage mechanism.
+
+Local builds use ad-hoc signing for the bundled Node executable. They are not
+Developer ID signed or notarized public releases. CI preserves the existing
+Apple signing/notarization gates and signs the embedded executable with the
+configured identity. Validate Gatekeeper on the published artifact separately.
+CPU support is per artifact; an Intel build must be built and tested on Intel
+before advertising it. The npm installer will not substitute the wrong CPU.
+
+On macOS 27, the native build runner disables release symbol stripping to avoid
+the upstream [Rust LINKEDIT issue](https://github.com/rust-lang/rust/issues/157750).
 
 After publishing release assets, validate them from the repository root:
 
